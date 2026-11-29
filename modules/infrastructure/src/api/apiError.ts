@@ -12,6 +12,8 @@ import {
   BusinessErrorCode,
   ReservationCancellationErrorCode,
   TokenExchangeError,
+  ContactMessageErrorCode,
+  ContactMessageRateLimitError,
 } from '@fe/domain';
 
 export interface ApiErrorBody {
@@ -87,6 +89,10 @@ const MCP_CONSENT_PATH = /\/users\/me\/mcp-consents\/?$/;
 const WIDGET_CONFIG_PATH = /\/client-applications\/([^/]+)\/widget-config\/?$/;
 /** `POST /oauth2/token` — token endpoint (auth-service). */
 const OAUTH_TOKEN_PATH = /\/oauth2\/token\/?$/;
+/** `POST /auth/contact` — public contact form submission. */
+const CONTACT_SUBMIT_PATH = /\/contact\/?$/;
+/** `GET|PATCH /auth/admin/contact-messages/{id}` — a single contact message (`count` is a sibling route, not an id). */
+const ADMIN_CONTACT_MESSAGE_PATH = /\/admin\/contact-messages\/(?!count\/?$)([^/]+)\/?$/;
 const TOKEN_EXCHANGE_GRANT = 'urn:ietf:params:oauth:grant-type:token-exchange';
 
 // WARNING: 401 on admin-user routes stays a generic ApiError (not UnauthorizedError) because authInterceptors.ts's refresh-retry only fires for `instanceof ApiError` — verify before merging
@@ -100,6 +106,12 @@ const ADMIN_USER_REASON_BY_STATUS: Readonly<
   404: () => new NotFoundError('User'),
   409: (message) => new ConflictError(message),
 };
+
+type ContactMessageDomainError =
+  | ContactMessageRateLimitError
+  | NotFoundError
+  | ValidationError
+  | UnauthorizedError;
 
 type ReservationCancelDomainError = NotFoundError | ConflictError | UnprocessableEntityError;
 
@@ -268,6 +280,30 @@ function toWidgetError(
   return null;
 }
 
+function toContactMessageError(
+  config: InternalAxiosRequestConfig | undefined,
+  status: number,
+  message: string,
+  body: ApiErrorBody | undefined,
+): ContactMessageDomainError | null {
+  const path = (config?.url ?? '').split('?')[0];
+  const method = (config?.method ?? '').toUpperCase();
+  if (method === 'POST' && CONTACT_SUBMIT_PATH.test(path)) {
+    if (status === 429) return new ContactMessageRateLimitError(message);
+    if (status === 400) return new ValidationError(message);
+    return null;
+  }
+  if (ADMIN_CONTACT_MESSAGE_PATH.test(path) && (method === 'GET' || method === 'PATCH')) {
+    const id = ADMIN_CONTACT_MESSAGE_PATH.exec(path)?.[1];
+    if (status === 404 && (!body?.code || body.code === ContactMessageErrorCode.NOT_FOUND)) {
+      return new NotFoundError('ContactMessage', id);
+    }
+    if (status === 400) return new ValidationError(message);
+    if (status === 403) return new UnauthorizedError();
+  }
+  return null;
+}
+
 // WARNING: non-file, non-admin-user, non-reservation routes keep returning ApiError with a status, as before — verify before merging
 export function normalizeAxiosError(
   error: AxiosError<ApiErrorBody>,
@@ -278,6 +314,7 @@ export function normalizeAxiosError(
   | ReservationCancelDomainError
   | ReservationSlotTakenError
   | ClientApplicationDomainError
+  | ContactMessageDomainError
   | TokenExchangeError {
   const status = error.response?.status ?? 0;
   const body = error.response?.data;
@@ -292,6 +329,9 @@ export function normalizeAxiosError(
     const toDomainError = ADMIN_USER_REASON_BY_STATUS[status];
     if (toDomainError) return toDomainError(message);
   }
+
+  const contactMessageError = toContactMessageError(error.config, status, message, body);
+  if (contactMessageError) return contactMessageError;
 
   // The member section shows its own "no permission" message for UnauthorizedError.
   if (status === 403 && isBusinessMemberAddRequest(error.config)) {
