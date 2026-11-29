@@ -182,6 +182,12 @@ function isSlotTakenReservationRequest(config: InternalAxiosRequestConfig | unde
   );
 }
 
+function isReservationCreateRequest(config: InternalAxiosRequestConfig | undefined): boolean {
+  const path = (config?.url ?? '').split('?')[0];
+  const method = (config?.method ?? '').toUpperCase();
+  return method === 'POST' && RESERVATION_CREATE_PATH.test(path);
+}
+
 function isOverlappingPendingRequest(config: InternalAxiosRequestConfig | undefined): boolean {
   const path = (config?.url ?? '').split('?')[0];
   const method = (config?.method ?? '').toUpperCase();
@@ -369,6 +375,14 @@ export function normalizeAxiosError(
   if (isTokenExchangeRequest(error.config)) {
     const tokenExchangeError = toTokenExchangeError(body);
     if (tokenExchangeError) return tokenExchangeError;
+  }
+
+  if (
+    status === 422 &&
+    body?.code === ReservationErrorCode.START_IN_PAST &&
+    isReservationCreateRequest(error.config)
+  ) {
+    return toUnprocessableWithCode(message, body);
   }
 
   if (
