@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useBusiness } from '../hooks/useBusinesses';
 import { useResources } from '../hooks/useResources';
 import { useBusinessServices } from '../hooks/useBusinessServices';
-import { useBusinessLocations } from '../hooks/useBusinessLocations';
-import { useResourceTimezone } from '../hooks/useLocationResources';
+import { useBusinessLocations, businessTimezone } from '../hooks/useBusinessLocations';
 import { useCreateReservation } from '../hooks/useReservations';
 import { useAuth } from '../hooks/useAuth';
 import { useInvalidateResourceSlots } from '../hooks/useResourceSlots';
@@ -46,7 +45,7 @@ export function BusinessDetailPage() {
   const [slotTakenMessage, setSlotTakenMessage] = useState<string | null>(null);
   const [reservationError, setReservationError] = useState(false);
   const invalidateSlots = useInvalidateResourceSlots();
-  const timezone = useResourceTimezone(id!, locations, selectedResource?.id ?? undefined);
+  const timezone = businessTimezone(locations);
 
   const { mutateAsync: createReservation, isPending } = useCreateReservation(
     selectedResource?.id ?? '',
