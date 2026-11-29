@@ -10,6 +10,8 @@ import '../../i18n';
 const createReservation = vi.fn();
 const invalidateSlots = vi.fn();
 const refetchBusiness = vi.fn();
+const locationResourcesSpy = vi.hoisted(() => vi.fn());
+let locationsData: unknown[] = [];
 let businessState: Record<string, unknown>;
 
 const selection = {
@@ -28,8 +30,12 @@ vi.mock('../../hooks/useResources', () => ({
 vi.mock('../../hooks/useBusinessServices', () => ({
   useBusinessServices: () => ({ data: [] }),
 }));
-vi.mock('../../hooks/useBusinessLocations', () => ({
-  useBusinessLocations: () => ({ data: [] }),
+vi.mock('../../hooks/useBusinessLocations', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../hooks/useBusinessLocations')>()),
+  useBusinessLocations: () => ({ data: locationsData }),
+}));
+vi.mock('../../hooks/useLocationResources', () => ({
+  useLocationResources: locationResourcesSpy,
 }));
 vi.mock('../../hooks/useReservations', () => ({
   useCreateReservation: () => ({ mutateAsync: createReservation, isPending: false }),
@@ -41,8 +47,16 @@ vi.mock('../../hooks/useResourceSlots', () => ({
   useInvalidateResourceSlots: () => invalidateSlots,
 }));
 vi.mock('../../components/booking/BookingWidget', () => ({
-  BookingWidget: ({ onConfirm }: { onConfirm: (s: BookingSelection) => Promise<void> }) => (
-    <button onClick={() => onConfirm(selection)}>confirm</button>
+  BookingWidget: ({
+    onConfirm,
+    timezone,
+  }: {
+    onConfirm: (s: BookingSelection) => Promise<void>;
+    timezone?: string;
+  }) => (
+    <button onClick={() => onConfirm(selection)} data-timezone={timezone ?? ''}>
+      confirm
+    </button>
   ),
 }));
 
@@ -59,6 +73,7 @@ function renderPage() {
 describe('BusinessDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    locationsData = [];
     businessState = {
       data: { id: 'biz-1', name: 'Maison Kohl', category: null, imageUrl: null },
       isLoading: false,
@@ -106,5 +121,26 @@ describe('BusinessDetailPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Slot taken.');
     expect(screen.getByRole('alert')).toHaveTextContent('Please pick a different time slot.');
     expect(invalidateSlots).toHaveBeenCalledWith('res-1');
+  });
+
+  it('uses the zone of the first location that has one, without location-resource calls', () => {
+    locationsData = [
+      { id: 'l1', timezone: null },
+      { id: 'l2', timezone: 'Europe/London' },
+    ];
+    renderPage();
+
+    expect(screen.getByRole('button', { name: 'confirm' })).toHaveAttribute(
+      'data-timezone',
+      'Europe/London',
+    );
+    expect(locationResourcesSpy).not.toHaveBeenCalled();
+  });
+
+  it('leaves the zone undefined when no location has one', () => {
+    locationsData = [{ id: 'l1', timezone: null }];
+    renderPage();
+
+    expect(screen.getByRole('button', { name: 'confirm' })).toHaveAttribute('data-timezone', '');
   });
 });
