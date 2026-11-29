@@ -833,6 +833,13 @@ const en = {
           ],
         },
         {
+          title: 'What the business sees',
+          paragraphs: [
+            'When you make a reservation, the owner and staff of the business who approve reservations can see your name and contact email with that reservation. They see them in the application and in reservation emails, for example in the email asking them to approve a reservation.',
+            'The same applies to the guest email you enter on a partner website with the Reserva widget: the business sees it with the reservation and in emails about it. This does not change what the partner site receives, which still does not get your email address.',
+          ],
+        },
+        {
           title: 'Why we use it',
           paragraphs: [
             'We use your data to create and secure your account, to book and manage reservations, to let businesses see and confirm bookings, to send account and booking emails (for example account activation and business membership notices), and to keep the service secure.',
