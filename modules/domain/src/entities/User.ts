@@ -23,8 +23,6 @@ export interface UserRegistration {
   password: string;
   firstName: string;
   lastName: string;
-  /** Currently ignored by the backend on registration; a picture can only be set after activation via SetProfilePictureCommand. */
-  profilePictureUploadId?: string | null;
 }
 
 export interface SetProfilePictureCommand {
