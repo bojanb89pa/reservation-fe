@@ -3,6 +3,11 @@ import { DomainError } from './DomainError';
 export enum ReservationErrorCode {
   /** BE `ErrorResponse.code` for a 409 on an occupied time slot. */
   RESERVATION_SLOT_TAKEN = 'RESERVATION_SLOT_TAKEN',
+  /**
+   * BE `ErrorResponse.code` for a 422 on reservation create (client booking and
+   * partner/widget) when the start has already passed in the location's time zone.
+   */
+  START_IN_PAST = 'error.reservation.start_in_past',
 }
 
 /**
