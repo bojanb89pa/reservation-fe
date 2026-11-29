@@ -30,7 +30,6 @@ Copy `.env.example` to `.env` in the repository root. Vite reads it from there f
 | `VITE_OAUTH_CLIENT_ID`     | web, widget           | OAuth client ID.                                                                                                               |
 | `VITE_OAUTH_CLIENT_SECRET` | web, widget           | OAuth client secret.                                                                                                           |
 | `VITE_OAUTH_REDIRECT_URI`  | web, widget           | Callback URL, for example `http://localhost:5173/callback`.                                                                    |
-| `VITE_LEGAL_CONTACT_EMAIL` | web                   | Contact address on the `/privacy` and `/terms` pages. Optional.                                                                |
 | `WIDGET_FRAME_ANCESTORS`   | `vite preview`, nginx | Space-separated origins allowed to embed `/widget/`. Runtime only. It is not a `VITE_` variable and does not enter the bundle. |
 
 Every `VITE_` variable is baked into the JavaScript bundle at build time. After you change one, restart the dev

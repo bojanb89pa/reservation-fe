@@ -33,7 +33,7 @@ export function Footer() {
             <h5 className={styles.colHead}>{t('footer.info')}</h5>
             <Link to="/privacy">{t('footer.privacy')}</Link>
             <Link to="/terms">{t('footer.terms')}</Link>
-            <a href="#">{t('footer.help')}</a>
+            <Link to="/contact">{t('footer.contact')}</Link>
           </div>
         </div>
       </div>

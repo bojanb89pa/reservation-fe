@@ -1,0 +1,86 @@
+.page {
+  display: flex;
+  justify-content: center;
+  padding: 60px 28px;
+}
+
+.card {
+  width: 100%;
+  max-width: 640px;
+  color: var(--ink-700);
+  font-size: var(--text-md);
+  line-height: 1.65;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin: 0 0 12px;
+  color: var(--ink-900);
+}
+
+.intro {
+  margin: 0 0 24px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.textarea {
+  min-height: 160px;
+  resize: vertical;
+}
+
+.counter {
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+  text-align: right;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+}
+
+/* Honeypot: off-screen and out of the tab order; real users never see or fill it. */
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.success {
+  padding: 20px 24px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--bg-elevated);
+}
+
+.successTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--ink-900);
+  margin: 0 0 8px;
+}
