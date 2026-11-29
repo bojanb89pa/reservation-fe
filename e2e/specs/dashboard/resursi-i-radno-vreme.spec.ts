@@ -208,7 +208,13 @@ async function openPublicBusiness(
   await page.goto(`/businesses/${businessId}`);
   await page.getByRole('tab', { name: new RegExp(escapeRegex(serviceName)) }).click();
   if (resourceName) {
-    await page.getByRole('tab', { name: new RegExp(escapeRegex(resourceName)) }).click();
+    const resourceTab = page.getByRole('tab', { name: new RegExp(escapeRegex(resourceName)) });
+    // Klik može da stigne pre nego što se strana smiri (učitavanje usluga/lokacija), pa se
+    // ponavlja dok resurs zaista nije izabran.
+    await expect(async () => {
+      await resourceTab.click();
+      await expect(resourceTab).toHaveAttribute('aria-pressed', 'true', { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
   }
 }
 
