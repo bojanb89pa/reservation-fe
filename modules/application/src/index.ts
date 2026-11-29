@@ -118,3 +118,9 @@ export {
   mapReservationErrorToUnavailableReason,
 } from './use-cases/widget/resolveWidgetAvailability';
 export { isAllowedMessageOrigin } from './use-cases/widget/isAllowedMessageOrigin';
+
+export { SubmitContactMessageUseCaseImpl } from './use-cases/contact-message/SubmitContactMessageUseCaseImpl';
+export { ListContactMessagesForAdminUseCaseImpl } from './use-cases/contact-message/ListContactMessagesForAdminUseCaseImpl';
+export { CountContactMessagesForAdminUseCaseImpl } from './use-cases/contact-message/CountContactMessagesForAdminUseCaseImpl';
+export { GetContactMessageForAdminUseCaseImpl } from './use-cases/contact-message/GetContactMessageForAdminUseCaseImpl';
+export { UpdateContactMessageForAdminUseCaseImpl } from './use-cases/contact-message/UpdateContactMessageForAdminUseCaseImpl';

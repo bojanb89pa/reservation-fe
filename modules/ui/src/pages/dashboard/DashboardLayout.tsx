@@ -2,6 +2,7 @@ import { NavLink, Outlet, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth, useIsAdmin } from '../../hooks/useAuth';
 import { useMyBusinesses } from '../../hooks/useBusinesses';
+import { useContactMessageCount } from '../../hooks/useContactMessages';
 import styles from './DashboardLayout.module.css';
 
 interface NavItem {
@@ -22,6 +23,7 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
   { to: '/dashboard/categories', labelKey: 'dashboard.categories' },
   { to: '/dashboard/client-applications', labelKey: 'dashboard.clientApplications' },
   { to: '/dashboard/users', labelKey: 'dashboard.users' },
+  { to: '/dashboard/contact-messages', labelKey: 'dashboard.contactMessages' },
 ];
 
 export function DashboardLayout() {
@@ -29,7 +31,15 @@ export function DashboardLayout() {
   const { t, i18n } = useTranslation();
   const isAdmin = useIsAdmin();
   const { data: myBusinesses, isLoading: checkingBusinesses } = useMyBusinesses(0, 50);
-  const navItems = isAdmin ? [...BASE_NAV_ITEMS, ...ADMIN_NAV_ITEMS] : BASE_NAV_ITEMS;
+  // The badge query only runs for admins; the endpoint answers 403 to everyone else.
+  const { data: newMessages } = useContactMessageCount('NEW', isAdmin);
+  const newCount = newMessages?.count ?? 0;
+  const navItems = (isAdmin ? [...BASE_NAV_ITEMS, ...ADMIN_NAV_ITEMS] : BASE_NAV_ITEMS).map(
+    (item) =>
+      item.to === '/dashboard/contact-messages' && newCount > 0
+        ? { ...item, badge: newCount }
+        : item,
+  );
 
   if (!isAdmin) {
     if (checkingBusinesses) {

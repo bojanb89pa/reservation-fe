@@ -370,3 +370,29 @@ export type { ListContactInfoUseCase } from './use-cases/business-contact-info/L
 export type { AddContactInfoUseCase } from './use-cases/business-contact-info/AddContactInfoUseCase';
 export type { UpdateContactInfoUseCase } from './use-cases/business-contact-info/UpdateContactInfoUseCase';
 export type { RemoveContactInfoUseCase } from './use-cases/business-contact-info/RemoveContactInfoUseCase';
+
+// Contact messages (contact form and admin inbox)
+export type {
+  ContactCategory,
+  ContactMessageStatus,
+  ContactMessage,
+  SubmitContactMessageCommand,
+  UpdateContactMessageCommand,
+  ContactMessageCount,
+} from './entities/ContactMessage';
+export {
+  CONTACT_CATEGORIES,
+  CONTACT_MESSAGE_STATUSES,
+  MAX_CONTACT_NAME_LENGTH,
+  MIN_CONTACT_MESSAGE_LENGTH,
+  MAX_CONTACT_MESSAGE_LENGTH,
+  MAX_CONTACT_ADMIN_NOTE_LENGTH,
+} from './entities/ContactMessage';
+export type { ContactMessageFilter } from './types/ContactMessageFilter';
+export { ContactMessageErrorCode, ContactMessageRateLimitError } from './errors/ContactMessageError';
+export type { ContactMessageRepository } from './repositories/ContactMessageRepository';
+export type { SubmitContactMessageUseCase } from './use-cases/contact-message/SubmitContactMessageUseCase';
+export type { ListContactMessagesForAdminUseCase } from './use-cases/contact-message/ListContactMessagesForAdminUseCase';
+export type { CountContactMessagesForAdminUseCase } from './use-cases/contact-message/CountContactMessagesForAdminUseCase';
+export type { GetContactMessageForAdminUseCase } from './use-cases/contact-message/GetContactMessageForAdminUseCase';
+export type { UpdateContactMessageForAdminUseCase } from './use-cases/contact-message/UpdateContactMessageForAdminUseCase';

@@ -1,0 +1,164 @@
+import { useEffect, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { MAX_CONTACT_ADMIN_NOTE_LENGTH } from '@fe/domain';
+import type { UpdateContactMessageCommand } from '@fe/domain';
+import { useContactMessage, useUpdateContactMessage } from '../../hooks/useContactMessages';
+import { useAdminUserMessages } from '../../hooks/useAdminUserMessages';
+import { ErrorState } from '../../components/ErrorState';
+import styles from './DashboardContactMessageDetailPage.module.css';
+
+export function DashboardContactMessageDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { t, i18n } = useTranslation();
+  const { errorMessage } = useAdminUserMessages();
+
+  const { data: message, isLoading, isError, refetch, isRefetching } = useContactMessage(id);
+  const { mutateAsync: update, isPending } = useUpdateContactMessage();
+
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const savedNote = message?.adminNote ?? '';
+  useEffect(() => {
+    setNote(savedNote);
+  }, [savedNote]);
+
+  const formatDate = (iso: string) =>
+    new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(
+      new Date(iso),
+    );
+
+  const run = async (command: UpdateContactMessageCommand) => {
+    if (!id) return;
+    setError(null);
+    try {
+      await update({ id, command });
+    } catch (err: unknown) {
+      setError(errorMessage(err));
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="page-loading">
+        <div className="spinner" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <ErrorState
+        message={t('dashboardContactMessageDetail.loadError')}
+        onRetry={refetch}
+        isRetrying={isRefetching}
+      />
+    );
+  }
+
+  if (!message) {
+    return <div className="error-box">{t('dashboardContactMessageDetail.notFound')}</div>;
+  }
+
+  return (
+    <div>
+      <div className={styles.topbar}>
+        <Link to="/dashboard/contact-messages" className={styles.breadcrumb}>
+          {t('dashboardContactMessageDetail.back')}
+        </Link>
+        <h1 className={styles.pageTitle}>{t('dashboardContactMessageDetail.title')}</h1>
+      </div>
+
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
+
+      <section className={styles.card}>
+        <div className={styles.infoRow}>
+          <span className={styles.infoLabel}>{t('dashboardContactMessageDetail.name')}</span>
+          <span className={styles.infoValue}>{message.name}</span>
+        </div>
+        <div className={styles.infoRow}>
+          <span className={styles.infoLabel}>{t('dashboardContactMessageDetail.email')}</span>
+          <span className={styles.infoValue}>{message.email}</span>
+        </div>
+        <div className={styles.infoRow}>
+          <span className={styles.infoLabel}>{t('dashboardContactMessageDetail.category')}</span>
+          <span className={styles.infoValue}>{t(`contact.categories.${message.category}`)}</span>
+        </div>
+        <div className={styles.infoRow}>
+          <span className={styles.infoLabel}>{t('dashboardContactMessageDetail.status')}</span>
+          <span className={styles.infoValue}>
+            {t(`dashboardContactMessages.status.${message.status}`)}
+          </span>
+        </div>
+        <div className={styles.infoRow}>
+          <span className={styles.infoLabel}>{t('dashboardContactMessageDetail.received')}</span>
+          <span className={styles.infoValue}>{formatDate(message.createdAt)}</span>
+        </div>
+        {message.answeredAt && (
+          <div className={styles.infoRow}>
+            <span className={styles.infoLabel}>{t('dashboardContactMessageDetail.answered')}</span>
+            <span className={styles.infoValue}>{formatDate(message.answeredAt)}</span>
+          </div>
+        )}
+        {message.answeredBy && (
+          <div className={styles.infoRow}>
+            <span className={styles.infoLabel}>
+              {t('dashboardContactMessageDetail.answeredBy')}
+            </span>
+            <span className={styles.infoValue}>{message.answeredBy}</span>
+          </div>
+        )}
+
+        <p className={styles.body}>{message.message}</p>
+
+        <div className={styles.noteField}>
+          <label className={styles.noteLabel} htmlFor="contact-message-note">
+            {t('dashboardContactMessageDetail.note')}
+          </label>
+          <textarea
+            id="contact-message-note"
+            className={`form-input ${styles.textarea}`}
+            maxLength={MAX_CONTACT_ADMIN_NOTE_LENGTH}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <span className={styles.counter}>
+            {note.length} / {MAX_CONTACT_ADMIN_NOTE_LENGTH}
+          </span>
+        </div>
+
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={isPending || note === savedNote}
+            onClick={() => run({ adminNote: note })}
+          >
+            {t('dashboardContactMessageDetail.saveNote')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={isPending || message.status === 'ANSWERED'}
+            onClick={() => run({ status: 'ANSWERED' })}
+          >
+            {t('dashboardContactMessageDetail.markAnswered')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={isPending || message.status === 'ARCHIVED'}
+            onClick={() => run({ status: 'ARCHIVED' })}
+          >
+            {t('dashboardContactMessageDetail.archive')}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
