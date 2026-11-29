@@ -11,7 +11,7 @@ interface LegalSection {
 }
 
 // Datum poslednje izmene teksta; menja se zajedno sa sadržajem u `legal.*` prevodima.
-const LAST_UPDATED = new Date('2026-10-21T00:00:00Z');
+const LAST_UPDATED = new Date('2026-11-29T00:00:00Z');
 
 export function LegalPage({ kind }: { kind: LegalKind }) {
   const { t, i18n } = useTranslation();
@@ -27,7 +27,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
         <div className="eyebrow-rule">{t('legal.eyebrow')}</div>
         <h1 className={styles.title}>{t(`legal.${kind}.title`)}</h1>
         <p className={styles.updated}>
-          {t('legal.lastUpdated')}: <time dateTime="2026-10-21">{updated}</time>
+          {t('legal.lastUpdated')}: <time dateTime="2026-11-29">{updated}</time>
         </p>
         <p className={styles.notice}>{t('legal.notice')}</p>
         {sections.map((section) => (
