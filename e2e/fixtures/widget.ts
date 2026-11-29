@@ -185,6 +185,7 @@ export async function selectSlot(frame: FrameLocator, bookable: BookableLocation
   const today = new Date();
   const monthsAhead = (year - today.getFullYear()) * 12 + (month - 1 - today.getMonth());
   for (let i = 0; i < monthsAhead; i++) {
+    // Aria-label je lokalizovan (en: „Next month“, sr: „Sledeći mesec“).
     await frame.getByRole('button', { name: /^(Next month|Sledeći mesec)$/ }).click();
   }
   const dayButton = frame.getByRole('button', { name: String(day), exact: true });
