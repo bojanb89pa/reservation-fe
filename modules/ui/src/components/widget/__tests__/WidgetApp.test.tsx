@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { WIDGET_PROTOCOL_VERSION, WidgetMessageType } from '@fe/domain';
+import {
+  ReservationErrorCode,
+  UnprocessableEntityError,
+  WIDGET_PROTOCOL_VERSION,
+  WidgetMessageType,
+} from '@fe/domain';
 import type { WidgetConfig } from '@fe/domain';
 import '../../../i18n';
 
@@ -226,6 +231,25 @@ describe('WidgetApp', () => {
 
     expect(screen.queryByTestId('widget-sign-in-pending')).toBeNull();
     expect(await screen.findByRole('tab', { name: /Room 1/ })).toBeInTheDocument();
+  });
+
+  it('shows the translated start-in-past message on 422 START_IN_PAST', async () => {
+    mocks.getWidgetConfig.mockResolvedValue(config());
+    mocks.exchange.mockResolvedValue({ accessToken: 'partner-token', expiresIn: 600 });
+    mocks.createReservation.mockRejectedValue(
+      new UnprocessableEntityError('past', ReservationErrorCode.START_IN_PAST),
+    );
+    const { loader } = connectLoader();
+    loader.token = 'id-token';
+    render(<WidgetApp />);
+
+    await pickSlot();
+    act(() => identity('id-token'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm reservation' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The reservation start time has already passed. Please pick another time.',
+    );
   });
 
   it('shows the confirm button for a signed-in user', async () => {

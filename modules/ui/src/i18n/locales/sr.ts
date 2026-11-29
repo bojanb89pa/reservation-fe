@@ -112,6 +112,7 @@ const sr: Translation = {
     loadError: 'Nije moguće učitati biznis. Pokušaj ponovo.',
     slotsLoadError: 'Nije moguće učitati termine. Pokušajte ponovo.',
     reservationError: 'Rezervacija nije poslata. Pokušajte ponovo.',
+    startInPastError: 'Početak rezervacije je već prošao. Izaberite drugi termin.',
   },
   booking: {
     title: 'Detalji rezervacije',
@@ -1142,6 +1143,7 @@ const sr: Translation = {
     error: {
       generic: 'Rezervacija nije mogla da se napravi. Pokušaj ponovo.',
       slotTaken: 'Taj termin je upravo zauzet. Izaberi drugi.',
+      startInPast: 'Početak rezervacije je već prošao. Izaberi drugi termin.',
       signInRequired: 'Prijavi se na sajtu partnera da bi zakazao termin.',
       invalid_request: 'Prijava nije mogla da se proveri (neispravan zahtev).',
       invalid_grant: 'Prijava je odbijena. Prijavi se ponovo na sajtu partnera.',
