@@ -9,6 +9,7 @@ import { AdminRoute } from './AdminRoute';
 import { HomePage } from '../pages/HomePage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { LegalPage } from '../pages/LegalPage';
+import { ContactPage } from '../pages/ContactPage';
 import { OAuthCallbackPage } from '../pages/OAuthCallbackPage';
 import { BusinessListPage } from '../pages/BusinessListPage';
 import { BusinessByCategoryPage } from '../pages/BusinessByCategoryPage';
@@ -33,6 +34,8 @@ import { DashboardPartnersPage } from '../pages/dashboard/DashboardPartnersPage'
 import { DashboardReservationsPage } from '../pages/dashboard/DashboardReservationsPage';
 import { DashboardUsersPage } from '../pages/dashboard/DashboardUsersPage';
 import { DashboardUserDetailPage } from '../pages/dashboard/DashboardUserDetailPage';
+import { DashboardContactMessagesPage } from '../pages/dashboard/DashboardContactMessagesPage';
+import { DashboardContactMessageDetailPage } from '../pages/dashboard/DashboardContactMessageDetailPage';
 
 function PublicLayout() {
   const { pathname } = useLocation();
@@ -57,6 +60,7 @@ function PublicLayout() {
           <Route path="register" element={<RegisterPage />} />
           <Route path="privacy" element={<LegalPage kind="privacy" />} />
           <Route path="terms" element={<LegalPage kind="terms" />} />
+          <Route path="contact" element={<ContactPage />} />
           <Route path="callback" element={<OAuthCallbackPage />} />
           <Route path="search" element={<SearchResultsPage />} />
           <Route path="businesses" element={<BusinessListPage />} />
@@ -93,6 +97,8 @@ export function AppRouter() {
             />
             <Route path="users" element={<DashboardUsersPage />} />
             <Route path="users/:id" element={<DashboardUserDetailPage />} />
+            <Route path="contact-messages" element={<DashboardContactMessagesPage />} />
+            <Route path="contact-messages/:id" element={<DashboardContactMessageDetailPage />} />
           </Route>
           <Route path="partners" element={<DashboardPartnersPage />} />
           <Route path="reservations" element={<DashboardReservationsPage />} />

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { env } from '../app/container';
+import { Link } from 'react-router-dom';
 import styles from './LegalPage.module.css';
 
 export type LegalKind = 'privacy' | 'terms';
@@ -48,8 +48,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
         <section className={styles.section}>
           <h2 className={styles.heading}>{t('legal.contactTitle')}</h2>
           <p>
-            {t('legal.contactText')}{' '}
-            <a href={`mailto:${env.legalContactEmail}`}>{env.legalContactEmail}</a>
+            {t('legal.contactText')} <Link to="/contact">{t('legal.contactLink')}</Link>
           </p>
         </section>
       </article>

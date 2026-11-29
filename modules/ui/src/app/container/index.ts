@@ -31,6 +31,7 @@ import {
   ClientApplicationWidgetApiRepository,
   McpClientConsentApiRepository,
   TokenExchangeApiRepository,
+  ContactMessageApiRepository,
 } from '@fe/infrastructure';
 import {
   RegisterUseCaseImpl,
@@ -124,6 +125,11 @@ import {
   GetWidgetConfigUseCaseImpl,
   ExchangeIdentityTokenUseCaseImpl,
   CreateClientApplicationReservationUseCaseImpl,
+  SubmitContactMessageUseCaseImpl,
+  ListContactMessagesForAdminUseCaseImpl,
+  CountContactMessagesForAdminUseCaseImpl,
+  GetContactMessageForAdminUseCaseImpl,
+  UpdateContactMessageForAdminUseCaseImpl,
 } from '@fe/application';
 
 // Re-export infrastructure primitives consumed only within this module's hooks/state.
@@ -183,6 +189,12 @@ const clientApplicationConsentRepository = new ClientApplicationConsentApiReposi
 );
 // MCP (CIMD) client consents live on auth-service and need the Bearer client.
 const mcpClientConsentRepository = new McpClientConsentApiRepository(authenticatedAuthAxiosClient);
+// Contact form (public POST /auth/contact) uses the plain auth client so a guest never gets
+// redirected to login; the admin inbox routes need the Bearer client.
+const contactMessageRepository = new ContactMessageApiRepository(
+  authenticatedAuthAxiosClient,
+  authAxiosClient,
+);
 
 // ── Use Cases ─────────────────────────────────────────────────────────────────
 export const registerUseCase = new RegisterUseCaseImpl(authApiRepository);
@@ -383,6 +395,22 @@ export const listMyMcpClientConsentsUseCase = new ListMyMcpClientConsentsUseCase
 );
 export const revokeMcpClientConsentUseCase = new RevokeMcpClientConsentUseCaseImpl(
   mcpClientConsentRepository,
+);
+
+export const submitContactMessageUseCase = new SubmitContactMessageUseCaseImpl(
+  contactMessageRepository,
+);
+export const listContactMessagesForAdminUseCase = new ListContactMessagesForAdminUseCaseImpl(
+  contactMessageRepository,
+);
+export const countContactMessagesForAdminUseCase = new CountContactMessagesForAdminUseCaseImpl(
+  contactMessageRepository,
+);
+export const getContactMessageForAdminUseCase = new GetContactMessageForAdminUseCaseImpl(
+  contactMessageRepository,
+);
+export const updateContactMessageForAdminUseCase = new UpdateContactMessageForAdminUseCaseImpl(
+  contactMessageRepository,
 );
 
 // Reserva booking widget: widget-config and booking go through the public client (never the
