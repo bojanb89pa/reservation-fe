@@ -31,6 +31,9 @@ vi.mock('../../hooks/useBusinessServices', () => ({
 vi.mock('../../hooks/useBusinessLocations', () => ({
   useBusinessLocations: () => ({ data: [] }),
 }));
+vi.mock('../../hooks/useLocationResources', () => ({
+  useResourceTimezone: () => undefined,
+}));
 vi.mock('../../hooks/useReservations', () => ({
   useCreateReservation: () => ({ mutateAsync: createReservation, isPending: false }),
 }));
