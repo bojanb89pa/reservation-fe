@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AxiosError } from 'axios';
 import {
   ConflictError,
+  ReservationErrorCode,
   ReservationSlotTakenError,
   UnauthorizedError,
   UnprocessableEntityError,
@@ -47,6 +48,33 @@ describe('normalizeAxiosError RESERVATION_SLOT_TAKEN', () => {
       }),
     );
     expect(result).toBeInstanceOf(ConflictError);
+  });
+});
+
+describe('normalizeAxiosError START_IN_PAST', () => {
+  const body = {
+    message: 'Početak rezervacije je u prošlosti',
+    code: ReservationErrorCode.START_IN_PAST,
+  };
+
+  it.each(['/resources/r1/reservations', '/client-applications/reservations'])(
+    'maps 422 on POST %s to UnprocessableEntityError with the code',
+    (url) => {
+      const result = normalizeAxiosError(make('post', url, 422, body));
+      expect(result).toBeInstanceOf(UnprocessableEntityError);
+      expect((result as UnprocessableEntityError).code).toBe(ReservationErrorCode.START_IN_PAST);
+      expect(result.message).toBe('Početak rezervacije je u prošlosti');
+    },
+  );
+
+  it('still maps 409 RESERVATION_SLOT_TAKEN to ReservationSlotTakenError', () => {
+    const result = normalizeAxiosError(
+      make('post', '/resources/r1/reservations', 409, {
+        message: 'Termin je zauzet',
+        code: ReservationErrorCode.RESERVATION_SLOT_TAKEN,
+      }),
+    );
+    expect(result).toBeInstanceOf(ReservationSlotTakenError);
   });
 });
 
