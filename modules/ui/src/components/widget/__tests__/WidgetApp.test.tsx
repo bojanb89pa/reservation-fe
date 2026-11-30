@@ -20,13 +20,14 @@ const mocks = vi.hoisted(() => ({
   slots: [] as unknown[],
 }));
 
-// A slot later today, so the calendar's current month has a selectable day.
-// The calendar's "today" is the business date (Europe/Belgrade), not the machine's local date.
-const TODAY = businessToday(null);
-const TODAY_ISO = `${TODAY.getFullYear()}-${String(TODAY.getMonth() + 1).padStart(2, '0')}-${String(TODAY.getDate()).padStart(2, '0')}`;
-mocks.slots = [
-  { startTime: `${TODAY_ISO}T23:00:00`, endTime: `${TODAY_ISO}T23:59:00`, status: 'AVAILABLE' },
-];
+// "Now" is frozen at midday so the 23:00 slot is always in the future, whatever the runner's clock.
+// Only `Date` is faked: real timers keep `findBy*`, `waitFor` and `userEvent` working.
+const FROZEN_NOW = new Date(2026, 5, 15, 10, 0, 0);
+
+// Derived per test (after the clock is frozen): the calendar's "today" is the business date
+// (Europe/Belgrade), and the slot is created for that same date.
+let TODAY: Date;
+let TODAY_ISO: string;
 
 vi.mock('../../../app/container', () => ({
   env: { appSiteUrl: 'http://reserva.test/' },
@@ -86,6 +87,13 @@ let clientSeq = 0;
 
 describe('WidgetApp', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(FROZEN_NOW);
+    TODAY = businessToday(null);
+    TODAY_ISO = `${TODAY.getFullYear()}-${String(TODAY.getMonth() + 1).padStart(2, '0')}-${String(TODAY.getDate()).padStart(2, '0')}`;
+    mocks.slots = [
+      { startTime: `${TODAY_ISO}T23:00:00`, endTime: `${TODAY_ISO}T23:59:00`, status: 'AVAILABLE' },
+    ];
     window.history.replaceState(
       null,
       '',
@@ -96,6 +104,7 @@ describe('WidgetApp', () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
     mocks.getWidgetConfig.mockReset();
   });
 
