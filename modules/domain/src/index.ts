@@ -408,3 +408,6 @@ export type { ListContactMessagesForAdminUseCase } from './use-cases/contact-mes
 export type { CountContactMessagesForAdminUseCase } from './use-cases/contact-message/CountContactMessagesForAdminUseCase';
 export type { GetContactMessageForAdminUseCase } from './use-cases/contact-message/GetContactMessageForAdminUseCase';
 export type { UpdateContactMessageForAdminUseCase } from './use-cases/contact-message/UpdateContactMessageForAdminUseCase';
+export type { MailCategory, MailUsage } from './entities/MailUsage';
+export type { MailUsageRepository } from './repositories/MailUsageRepository';
+export type { GetMailUsageUseCase } from './use-cases/mail-usage/GetMailUsageUseCase';
