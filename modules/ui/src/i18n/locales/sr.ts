@@ -835,6 +835,13 @@ const sr: Translation = {
           ],
         },
         {
+          title: 'Šta vidi biznis',
+          paragraphs: [
+            'Kada napravite rezervaciju, vlasnik i zaposleni biznisa koji odobravaju rezervacije vide vaše ime i prezime i kontakt email uz tu rezervaciju. Vide ih u aplikaciji i u mejlovima o rezervaciji, na primer u mejlu za odobravanje rezervacije.',
+            'Isto važi za guest email koji unesete na partnerskom sajtu sa Reserva widget-om: biznis ga vidi uz rezervaciju i u mejlovima o njoj. Ovo se ne odnosi na partnerski sajt, koji i dalje ne dobija vašu email adresu.',
+          ],
+        },
+        {
           title: 'Zašto ih koristimo',
           paragraphs: [
             'Podatke koristimo da napravimo i zaštitimo vaš nalog, da zakažemo rezervacije i upravljamo njima, da biznisi vide i potvrde rezervacije, da šaljemo mejlove o nalogu i rezervacijama (na primer aktivacija naloga i obaveštenja o članstvu u biznisu) i da servis održimo bezbednim.',
