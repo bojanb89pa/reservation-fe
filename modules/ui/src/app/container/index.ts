@@ -130,6 +130,8 @@ import {
   CountContactMessagesForAdminUseCaseImpl,
   GetContactMessageForAdminUseCaseImpl,
   UpdateContactMessageForAdminUseCaseImpl,
+  SendContactReplyForAdminUseCaseImpl,
+  ListContactRepliesForAdminUseCaseImpl,
 } from '@fe/application';
 
 // Re-export infrastructure primitives consumed only within this module's hooks/state.
@@ -410,6 +412,12 @@ export const getContactMessageForAdminUseCase = new GetContactMessageForAdminUse
   contactMessageRepository,
 );
 export const updateContactMessageForAdminUseCase = new UpdateContactMessageForAdminUseCaseImpl(
+  contactMessageRepository,
+);
+export const sendContactReplyForAdminUseCase = new SendContactReplyForAdminUseCaseImpl(
+  contactMessageRepository,
+);
+export const listContactRepliesForAdminUseCase = new ListContactRepliesForAdminUseCaseImpl(
   contactMessageRepository,
 );
 

@@ -44,8 +44,22 @@ describe('ContactPage', () => {
       category: 'BUG',
       message: 'Something is broken on the page.',
       honeypot: '',
+      language: 'en',
     });
     expect(screen.getByText('Message sent')).toBeTruthy();
+  });
+
+  it('sends language sr when the UI is Serbian', async () => {
+    await i18n.changeLanguage('sr');
+    render(<ContactPage />);
+    fireEvent.change(screen.getByLabelText('Ime'), { target: { value: 'Ana Anić' } });
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@example.test' } });
+    fireEvent.change(screen.getByLabelText('Poruka'), {
+      target: { value: 'Nešto ne radi na stranici.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Pošalji poruku' }));
+    await waitFor(() => expect(mockSubmit).toHaveBeenCalled());
+    expect(mockSubmit.mock.calls[0][0].language).toBe('sr');
   });
 
   it('prefills name and email for a signed-in user', async () => {

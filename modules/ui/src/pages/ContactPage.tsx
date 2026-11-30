@@ -14,7 +14,7 @@ import { useCurrentUser } from '../hooks/useProfilePicture';
 import styles from './ContactPage.module.css';
 
 export function ContactPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { errorMessage } = useContactFormMessages();
   const { user } = useCurrentUser();
   const { mutateAsync: submit, isPending } = useSubmitContactMessage();
@@ -40,7 +40,14 @@ export function ContactPage() {
     event.preventDefault();
     setError(null);
     try {
-      await submit({ name: name.trim(), email: email.trim(), category, message, honeypot });
+      await submit({
+        name: name.trim(),
+        email: email.trim(),
+        category,
+        message,
+        honeypot,
+        language: i18n.language?.startsWith('en') ? 'en' : 'sr',
+      });
       setSent(true);
     } catch (err: unknown) {
       setError(errorMessage(err));
