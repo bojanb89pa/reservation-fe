@@ -981,6 +981,10 @@ const en = {
     delete: 'Delete',
     changeStatus: 'Change status',
   },
+  passwordPolicy: {
+    tooShort: 'Password must be at least {{min}} characters.',
+    tooLong: 'Password is too long (maximum {{max}} bytes; special characters count as more than one).',
+  },
   userForm: {
     emailLabel: 'Email',
     emailPlaceholder: 'name@example.com',
@@ -1013,7 +1017,6 @@ const en = {
     title: 'Reset password',
     newPasswordLabel: 'New password',
     confirmPasswordLabel: 'Confirm password',
-    errorTooShort: 'Password must be at least {{minLength}} characters.',
     errorMismatch: 'Passwords do not match.',
     cancel: 'Cancel',
     saving: 'Saving…',
