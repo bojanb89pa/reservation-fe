@@ -93,6 +93,8 @@ const OAUTH_TOKEN_PATH = /\/oauth2\/token\/?$/;
 const CONTACT_SUBMIT_PATH = /\/contact\/?$/;
 /** `GET|PATCH /auth/admin/contact-messages/{id}` — a single contact message (`count` is a sibling route, not an id). */
 const ADMIN_CONTACT_MESSAGE_PATH = /\/admin\/contact-messages\/(?!count\/?$)([^/]+)\/?$/;
+/** `GET|POST /auth/admin/contact-messages/{id}/replies` — replies of a single contact message. */
+const ADMIN_CONTACT_REPLIES_PATH = /\/admin\/contact-messages\/([^/]+)\/replies\/?$/;
 const TOKEN_EXCHANGE_GRANT = 'urn:ietf:params:oauth:grant-type:token-exchange';
 
 // WARNING: 401 on admin-user routes stays a generic ApiError (not UnauthorizedError) because authInterceptors.ts's refresh-retry only fires for `instanceof ApiError` — verify before merging
@@ -299,8 +301,14 @@ function toContactMessageError(
     if (status === 400) return new ValidationError(message);
     return null;
   }
-  if (ADMIN_CONTACT_MESSAGE_PATH.test(path) && (method === 'GET' || method === 'PATCH')) {
-    const id = ADMIN_CONTACT_MESSAGE_PATH.exec(path)?.[1];
+  const isReplies =
+    ADMIN_CONTACT_REPLIES_PATH.test(path) && (method === 'GET' || method === 'POST');
+  if (
+    isReplies ||
+    (ADMIN_CONTACT_MESSAGE_PATH.test(path) && (method === 'GET' || method === 'PATCH'))
+  ) {
+    const pathPattern = isReplies ? ADMIN_CONTACT_REPLIES_PATH : ADMIN_CONTACT_MESSAGE_PATH;
+    const id = pathPattern.exec(path)?.[1];
     if (status === 404 && (!body?.code || body.code === ContactMessageErrorCode.NOT_FOUND)) {
       return new NotFoundError('ContactMessage', id);
     }
