@@ -9,6 +9,7 @@ import {
 } from '@fe/domain';
 import type { WidgetConfig } from '@fe/domain';
 import '../../../i18n';
+import { businessToday } from '../../booking/businessToday';
 
 const PARTNER = 'https://partner.test';
 
@@ -20,7 +21,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // A slot later today, so the calendar's current month has a selectable day.
-const TODAY = new Date();
+// The calendar's "today" is the business date (Europe/Belgrade), not the machine's local date.
+const TODAY = businessToday(null);
 const TODAY_ISO = `${TODAY.getFullYear()}-${String(TODAY.getMonth() + 1).padStart(2, '0')}-${String(TODAY.getDate()).padStart(2, '0')}`;
 mocks.slots = [
   { startTime: `${TODAY_ISO}T23:00:00`, endTime: `${TODAY_ISO}T23:59:00`, status: 'AVAILABLE' },
