@@ -1,3 +1,5 @@
+import type { ContactLanguage } from './ContactReply';
+
 /** Topic of a contact message, chosen by the sender. Mirrors BE `ContactCategory`. */
 export type ContactCategory = 'GENERAL' | 'PRIVACY' | 'BUSINESS' | 'BUG';
 
@@ -55,6 +57,8 @@ export interface SubmitContactMessageCommand {
   message: string;
   /** Hidden anti-spam field; a real user leaves it empty. */
   honeypot?: string | null;
+  /** UI language, so the reply email is localized. BE default `sr`; other values → 400. */
+  language?: ContactLanguage | null;
 }
 
 /**
