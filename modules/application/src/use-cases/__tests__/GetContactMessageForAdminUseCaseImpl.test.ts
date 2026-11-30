@@ -14,6 +14,8 @@ beforeEach(() => {
     countForAdmin: vi.fn(),
     getByIdForAdmin: vi.fn().mockResolvedValue(message),
     updateForAdmin: vi.fn(),
+    sendReplyForAdmin: vi.fn(),
+    listRepliesForAdmin: vi.fn(),
   };
 });
 
