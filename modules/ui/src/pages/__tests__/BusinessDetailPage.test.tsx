@@ -2,7 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { ReservationSlotTakenError } from '@fe/domain';
+import {
+  ReservationErrorCode,
+  ReservationSlotTakenError,
+  UnprocessableEntityError,
+} from '@fe/domain';
 import type { BookingSelection } from '../../components/booking/BookingWidget';
 import { BusinessDetailPage } from '../BusinessDetailPage';
 import '../../i18n';
@@ -120,6 +124,21 @@ describe('BusinessDetailPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Slot taken.');
     expect(screen.getByRole('alert')).toHaveTextContent('Please pick a different time slot.');
+    expect(invalidateSlots).toHaveBeenCalledWith('res-1');
+  });
+
+  it('shows the translated start-in-past message and refreshes slots on 422 START_IN_PAST', async () => {
+    createReservation.mockRejectedValue(
+      new UnprocessableEntityError('past', ReservationErrorCode.START_IN_PAST),
+    );
+    renderPage();
+
+    await userEvent.click(screen.getByRole('button', { name: 'confirm' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The reservation start time has already passed. Please pick another time.',
+    );
+    expect(screen.getByRole('alert')).not.toHaveTextContent('could not be sent');
     expect(invalidateSlots).toHaveBeenCalledWith('res-1');
   });
 
