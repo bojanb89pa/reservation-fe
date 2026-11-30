@@ -5,8 +5,10 @@ import type {
   ContactMessageFilter,
   ContactMessageRepository,
   ContactMessageStatus,
+  ContactReply,
   PageRequest,
   PageResponse,
+  SendContactReplyCommand,
   SubmitContactMessageCommand,
   UpdateContactMessageCommand,
 } from '@fe/domain';
@@ -39,6 +41,7 @@ export class ContactMessageApiRepository implements ContactMessageRepository {
       category: command.category,
       message: command.message,
       honeypot: command.honeypot,
+      ...(command.language != null ? { language: command.language } : {}),
     };
     const token = tokenStorage.getAccessToken();
     if (!token) {
@@ -101,6 +104,21 @@ export class ContactMessageApiRepository implements ContactMessageRepository {
     const response = await this.adminClient.patch<ContactMessage>(
       `/admin/contact-messages/${id}`,
       body,
+    );
+    return response.data;
+  }
+
+  async sendReplyForAdmin(id: string, command: SendContactReplyCommand): Promise<ContactReply> {
+    const response = await this.adminClient.post<ContactReply>(
+      `/admin/contact-messages/${id}/replies`,
+      { body: command.body },
+    );
+    return response.data;
+  }
+
+  async listRepliesForAdmin(id: string): Promise<ContactReply[]> {
+    const response = await this.adminClient.get<ContactReply[]>(
+      `/admin/contact-messages/${id}/replies`,
     );
     return response.data;
   }

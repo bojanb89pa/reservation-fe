@@ -388,6 +388,18 @@ export {
   MAX_CONTACT_MESSAGE_LENGTH,
   MAX_CONTACT_ADMIN_NOTE_LENGTH,
 } from './entities/ContactMessage';
+export type {
+  ContactReply,
+  ContactReplyDeliveryStatus,
+  ContactLanguage,
+  SendContactReplyCommand,
+} from './entities/ContactReply';
+export {
+  CONTACT_REPLY_DELIVERY_STATUSES,
+  MAX_CONTACT_REPLY_BODY_LENGTH,
+} from './entities/ContactReply';
+export type { SendContactReplyForAdminUseCase } from './use-cases/contact-message/SendContactReplyForAdminUseCase';
+export type { ListContactRepliesForAdminUseCase } from './use-cases/contact-message/ListContactRepliesForAdminUseCase';
 export type { ContactMessageFilter } from './types/ContactMessageFilter';
 export { ContactMessageErrorCode, ContactMessageRateLimitError } from './errors/ContactMessageError';
 export type { ContactMessageRepository } from './repositories/ContactMessageRepository';

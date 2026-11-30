@@ -79,7 +79,10 @@ export function BusinessDetailPage() {
         await invalidateSlots(selection.resource.id!);
         return;
       }
-      if (err instanceof UnprocessableEntityError && err.code === ReservationErrorCode.START_IN_PAST) {
+      if (
+        err instanceof UnprocessableEntityError &&
+        err.code === ReservationErrorCode.START_IN_PAST
+      ) {
         setStartInPast(true);
         await invalidateSlots(selection.resource.id!);
         return;

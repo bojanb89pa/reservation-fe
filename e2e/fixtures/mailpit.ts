@@ -11,6 +11,16 @@ export interface MailpitMessage {
   Subject: string;
   HTML: string;
   Text: string;
+  From: MailpitAddress;
+  To: MailpitAddress[];
+  Cc: MailpitAddress[] | null;
+  Bcc: MailpitAddress[] | null;
+  ReplyTo: MailpitAddress[] | null;
+}
+
+export interface MailpitAddress {
+  Name: string;
+  Address: string;
 }
 
 async function mailpitGet<T>(path: string): Promise<T> {

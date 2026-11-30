@@ -5,6 +5,7 @@ import type {
   SubmitContactMessageCommand,
   UpdateContactMessageCommand,
 } from '../entities/ContactMessage';
+import type { ContactReply, SendContactReplyCommand } from '../entities/ContactReply';
 import type { ContactMessageFilter } from '../types/ContactMessageFilter';
 import type { PageRequest, PageResponse } from '../types/Page';
 
@@ -22,4 +23,8 @@ export interface ContactMessageRepository {
   getByIdForAdmin(id: string): Promise<ContactMessage>;
   /** Admin only. */
   updateForAdmin(id: string, command: UpdateContactMessageCommand): Promise<ContactMessage>;
+  /** Admin only. Resolves for `SENT` and `FAILED` alike; check `deliveryStatus`. */
+  sendReplyForAdmin(id: string, command: SendContactReplyCommand): Promise<ContactReply>;
+  /** Admin only; oldest first, including `FAILED`. */
+  listRepliesForAdmin(id: string): Promise<ContactReply[]>;
 }
