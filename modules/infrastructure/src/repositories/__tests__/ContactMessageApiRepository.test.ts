@@ -7,10 +7,19 @@ import { ContactMessageApiRepository } from '../ContactMessageApiRepository';
 
 const message = { id: 'm1', name: 'Ana', status: 'NEW' };
 
+const reply = {
+  id: 'r1',
+  body: 'Hvala',
+  sentAt: '2026-11-30T10:00:00Z',
+  deliveryStatus: 'SENT' as const,
+  error: null,
+};
+
 function setup() {
   const admin = {
     get: vi.fn().mockResolvedValue({ data: message }),
     patch: vi.fn().mockResolvedValue({ data: message }),
+    post: vi.fn().mockResolvedValue({ data: reply }),
   };
   const pub = { post: vi.fn().mockResolvedValue({ data: undefined }) };
   const repo = new ContactMessageApiRepository(
@@ -77,6 +86,39 @@ describe('ContactMessageApiRepository', () => {
     const err = new ContactMessageRateLimitError('slow');
     pub.post.mockRejectedValue(err);
     await expect(repo.submit(command)).rejects.toBe(err);
+  });
+
+  it('submit sends language when given and omits it when null/undefined', async () => {
+    const { pub, repo } = setup();
+    await repo.submit({ ...command, language: 'en' });
+    expect(pub.post.mock.calls[0][1]).toMatchObject({ language: 'en' });
+    await repo.submit({ ...command, language: null });
+    expect(pub.post.mock.calls[1][1]).not.toHaveProperty('language');
+    await repo.submit(command);
+    expect(pub.post.mock.calls[2][1]).not.toHaveProperty('language');
+  });
+
+  it('sendReplyForAdmin posts the body and returns the reply', async () => {
+    const { admin, repo } = setup();
+    await expect(repo.sendReplyForAdmin('m1', { body: 'Hvala' })).resolves.toBe(reply);
+    expect(admin.post).toHaveBeenCalledWith('/admin/contact-messages/m1/replies', {
+      body: 'Hvala',
+    });
+  });
+
+  it('sendReplyForAdmin does not treat a FAILED reply as an error', async () => {
+    const { admin, repo } = setup();
+    const failed = { ...reply, deliveryStatus: 'FAILED' as const, error: 'smtp down' };
+    admin.post.mockResolvedValue({ data: failed });
+    await expect(repo.sendReplyForAdmin('m1', { body: 'Hvala' })).resolves.toEqual(failed);
+  });
+
+  it('listRepliesForAdmin returns the array as is, including FAILED', async () => {
+    const { admin, repo } = setup();
+    const list = [reply, { ...reply, id: 'r2', deliveryStatus: 'FAILED' as const, error: 'x' }];
+    admin.get.mockResolvedValue({ data: list });
+    await expect(repo.listRepliesForAdmin('m1')).resolves.toEqual(list);
+    expect(admin.get).toHaveBeenCalledWith('/admin/contact-messages/m1/replies');
   });
 
   it('listForAdmin maps the page and omits status when not set', async () => {
@@ -156,6 +198,18 @@ describe('contact message error mapping', () => {
         }),
       );
       expect(e).toBeInstanceOf(NotFoundError);
+    }
+  });
+
+  it('maps 404, 400, 403 and keeps 401 on replies routes', () => {
+    const url = '/admin/contact-messages/m1/replies';
+    for (const method of ['get', 'post']) {
+      expect(normalizeAxiosError(axiosError(method, url, 404, {}))).toBeInstanceOf(NotFoundError);
+      expect(normalizeAxiosError(axiosError(method, url, 400, { message: 'bad' }))).toBeInstanceOf(
+        ValidationError,
+      );
+      expect(normalizeAxiosError(axiosError(method, url, 403, {})).name).toBe('UnauthorizedError');
+      expect(normalizeAxiosError(axiosError(method, url, 401, {}))).toBeInstanceOf(ApiError);
     }
   });
 
