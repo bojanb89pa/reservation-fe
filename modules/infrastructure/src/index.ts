@@ -39,4 +39,5 @@ export { ClientApplicationConsentApiRepository } from './repositories/ClientAppl
 export { ClientApplicationWidgetApiRepository } from './repositories/ClientApplicationWidgetApiRepository';
 export { McpClientConsentApiRepository } from './repositories/McpClientConsentApiRepository';
 export { ContactMessageApiRepository } from './repositories/ContactMessageApiRepository';
+export { MailUsageApiRepository } from './repositories/MailUsageApiRepository';
 export { TokenExchangeApiRepository } from './repositories/TokenExchangeApiRepository';
