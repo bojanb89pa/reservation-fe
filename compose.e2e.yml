@@ -84,6 +84,9 @@ services:
       FRONTEND_BASE_URL: http://localhost:5173
       MAIL_HOST: mailpit
       MAIL_PORT: "1025"
+      # Noreply posiljalac (#130); bez njega From je prazan. Samo za E2E.
+      MAIL_FROM: noreply@reserva.test
+      MAIL_FROM_NAME: Reserva
       OAUTH2_CLIENT_ID: reservation
       OAUTH2_CLIENT_SECRET: e2e-secret
       OAUTH2_REDIRECT_URIS: http://localhost:5173/callback
