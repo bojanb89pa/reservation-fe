@@ -124,3 +124,5 @@ export { ListContactMessagesForAdminUseCaseImpl } from './use-cases/contact-mess
 export { CountContactMessagesForAdminUseCaseImpl } from './use-cases/contact-message/CountContactMessagesForAdminUseCaseImpl';
 export { GetContactMessageForAdminUseCaseImpl } from './use-cases/contact-message/GetContactMessageForAdminUseCaseImpl';
 export { UpdateContactMessageForAdminUseCaseImpl } from './use-cases/contact-message/UpdateContactMessageForAdminUseCaseImpl';
+export { SendContactReplyForAdminUseCaseImpl } from './use-cases/contact-message/SendContactReplyForAdminUseCaseImpl';
+export { ListContactRepliesForAdminUseCaseImpl } from './use-cases/contact-message/ListContactRepliesForAdminUseCaseImpl';

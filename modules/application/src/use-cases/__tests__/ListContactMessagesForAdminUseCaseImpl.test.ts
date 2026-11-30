@@ -27,6 +27,8 @@ beforeEach(() => {
     countForAdmin: vi.fn(),
     getByIdForAdmin: vi.fn(),
     updateForAdmin: vi.fn(),
+    sendReplyForAdmin: vi.fn(),
+    listRepliesForAdmin: vi.fn(),
   };
 });
 
