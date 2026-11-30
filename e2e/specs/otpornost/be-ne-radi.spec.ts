@@ -230,7 +230,16 @@ test.describe('E2E-022 ponašanje kad BE ne radi', () => {
           await page
             .getByRole('tab', { name: new RegExp(escapeRegex(resource.name)) })
             .click();
-          await expect(dayButtons.first()).toBeEnabled({ timeout: 5_000 });
+          // Kalendar prikazuje samo tekući mesec: pred kraj meseca nema aktivnog dana
+          // (danas je već prošao), pa se prelazi na sledeći mesec.
+          const hasDay = await expect(dayButtons.first())
+            .toBeEnabled({ timeout: 5_000 })
+            .then(() => true)
+            .catch(() => false);
+          if (!hasDay) {
+            await page.getByRole('button', { name: 'Next month' }).click();
+            await expect(dayButtons.first()).toBeEnabled({ timeout: 5_000 });
+          }
         }).toPass({ timeout: 60_000, intervals: [1_000] });
         await dayButtons.last().click();
         await page.getByRole('button', { name: /^\d{2}:\d{2}$/ }).first().click();
