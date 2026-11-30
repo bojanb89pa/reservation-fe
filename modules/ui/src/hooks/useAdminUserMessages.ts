@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NotFoundError, UnauthorizedError } from '@fe/domain';
+import { usePasswordMessages } from './usePasswordMessages';
 
 /**
  * NotFoundError/UnauthorizedError carry a hardcoded English message from the domain
@@ -9,15 +10,18 @@ import { NotFoundError, UnauthorizedError } from '@fe/domain';
  */
 export function useAdminUserMessages() {
   const { t } = useTranslation();
+  const { messageForError } = usePasswordMessages();
 
   const errorMessage = useCallback(
     (error: unknown): string => {
+      const passwordMessage = messageForError(error);
+      if (passwordMessage) return passwordMessage;
       if (error instanceof NotFoundError) return t('adminUsers.errorNotFound');
       if (error instanceof UnauthorizedError) return t('adminUsers.errorForbidden');
       if (error instanceof Error && error.message) return error.message;
       return t('adminUsers.errorGeneric');
     },
-    [t],
+    [t, messageForError],
   );
 
   return { errorMessage };

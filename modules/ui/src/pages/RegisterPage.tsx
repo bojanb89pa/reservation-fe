@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation, Trans } from 'react-i18next';
 import { registerUseCase, env } from '../app/container';
+import { usePasswordMessages } from '../hooks/usePasswordMessages';
 import styles from './AuthPage.module.css';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -9,6 +10,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function RegisterPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { validate, messageForError } = usePasswordMessages();
   const [searchParams] = useSearchParams();
   const [form, setForm] = useState(() => {
     // Invitation emails link to /register?email=<email>; prefill only a valid address.
@@ -30,12 +32,20 @@ export function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const passwordError = validate(form.password);
+    if (passwordError) {
+      setError(passwordError);
+      return;
+    }
     setLoading(true);
     try {
       await registerUseCase.execute(form);
       setSuccess(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('auth.registrationFailed'));
+      setError(
+        messageForError(err) ??
+          (err instanceof Error ? err.message : t('auth.registrationFailed')),
+      );
     } finally {
       setLoading(false);
     }
@@ -121,7 +131,6 @@ export function RegisterPage() {
               name="password"
               type="password"
               required
-              minLength={6}
               aria-label={t('auth.password')}
               className="form-input"
               value={form.password}

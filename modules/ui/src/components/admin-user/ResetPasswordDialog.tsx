@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './ResetPasswordDialog.module.css';
 
-// WARNING: BE only validates not-blank on the new password — this is a client-side-only
-// minimum length convention, not a business rule sourced from the domain. Verify before merging.
-const MIN_PASSWORD_LENGTH = 8;
+import { usePasswordMessages } from '../../hooks/usePasswordMessages';
 
 interface Props {
   onConfirm: (newPassword: string) => Promise<void>;
@@ -19,10 +17,12 @@ export function ResetPasswordDialog({ onConfirm, onCancel, isPending, error }: P
   const [confirmPassword, setConfirmPassword] = useState('');
   const [touched, setTouched] = useState(false);
 
-  const tooShort = newPassword.length > 0 && newPassword.length < MIN_PASSWORD_LENGTH;
+  const { validate } = usePasswordMessages();
+
+  const passwordError = newPassword.length > 0 ? validate(newPassword) : null;
   const mismatch = confirmPassword.length > 0 && newPassword !== confirmPassword;
   const canSubmit =
-    newPassword.length >= MIN_PASSWORD_LENGTH && newPassword === confirmPassword && !isPending;
+    newPassword.length > 0 && !validate(newPassword) && newPassword === confirmPassword && !isPending;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,11 +48,7 @@ export function ResetPasswordDialog({ onConfirm, onCancel, isPending, error }: P
               autoFocus
               required
             />
-            {touched && tooShort && (
-              <div className="form-error">
-                {t('resetPasswordDialog.errorTooShort', { minLength: MIN_PASSWORD_LENGTH })}
-              </div>
-            )}
+            {touched && passwordError && <div className="form-error">{passwordError}</div>}
           </div>
           <div className="form-field">
             <label className="form-label">{t('resetPasswordDialog.confirmPasswordLabel')}</label>

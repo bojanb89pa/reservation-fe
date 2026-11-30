@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { User, Role } from '@fe/domain';
+import { usePasswordMessages } from '../../hooks/usePasswordMessages';
 import styles from './UserForm.module.css';
 
 const ALL_ROLES: Role[] = ['ROLE_USER', 'ROLE_ADMIN'];
@@ -31,8 +32,11 @@ export function UserForm({ initial, onSave, onCancel, isPending, error }: Props)
   const [lastName, setLastName] = useState(initial?.lastName ?? '');
   const [roles, setRoles] = useState<Role[]>(initial?.roles ?? []);
   const [rolesTouched, setRolesTouched] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const { validate } = usePasswordMessages();
 
   useEffect(() => {
+    setPasswordError(null);
     setEmail(initial?.email ?? '');
     setPassword('');
     setFirstName(initial?.firstName ?? '');
@@ -52,7 +56,11 @@ export function UserForm({ initial, onSave, onCancel, isPending, error }: Props)
     e.preventDefault();
     setRolesTouched(true);
     if (!email.trim() || !firstName.trim() || !lastName.trim() || roles.length === 0) return;
-    if (!isEdit && !password) return;
+    if (!isEdit) {
+      const error = validate(password);
+      setPasswordError(error);
+      if (error) return;
+    }
     await onSave({
       email: email.trim(),
       password: isEdit ? undefined : password,
@@ -70,6 +78,7 @@ export function UserForm({ initial, onSave, onCancel, isPending, error }: Props)
         <label className="form-label">{t('userForm.emailLabel')}</label>
         <input
           type="email"
+          aria-label={t('userForm.emailLabel')}
           className="form-input"
           placeholder={t('userForm.emailPlaceholder')}
           value={email}
@@ -84,18 +93,24 @@ export function UserForm({ initial, onSave, onCancel, isPending, error }: Props)
           <label className="form-label">{t('userForm.passwordLabel')}</label>
           <input
             type="password"
+            aria-label={t('userForm.passwordLabel')}
             className="form-input"
             placeholder={t('userForm.passwordPlaceholder')}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setPasswordError(null);
+            }}
             required
           />
+          {passwordError && <div className="form-error">{passwordError}</div>}
         </div>
       )}
 
       <div className="form-field">
         <label className="form-label">{t('userForm.firstNameLabel')}</label>
         <input
+          aria-label={t('userForm.firstNameLabel')}
           className="form-input"
           value={firstName}
           onChange={(e) => setFirstName(e.target.value)}
@@ -106,6 +121,7 @@ export function UserForm({ initial, onSave, onCancel, isPending, error }: Props)
       <div className="form-field">
         <label className="form-label">{t('userForm.lastNameLabel')}</label>
         <input
+          aria-label={t('userForm.lastNameLabel')}
           className="form-input"
           value={lastName}
           onChange={(e) => setLastName(e.target.value)}
