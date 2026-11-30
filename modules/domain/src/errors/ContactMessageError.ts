@@ -2,7 +2,7 @@ import { DomainError } from './DomainError';
 
 /** BE message keys of the contact message endpoints. */
 export enum ContactMessageErrorCode {
-  /** 404 on `GET|PATCH /auth/admin/contact-messages/{id}`. */
+  /** 404 on `GET|PATCH /auth/admin/contact-messages/{id}` and `GET|POST .../{id}/replies`. */
   NOT_FOUND = 'error.contact_message.not_found',
   /** 429 on `POST /auth/contact`: too many messages from the sender's IP address. */
   RATE_LIMIT_EXCEEDED = 'error.contact_message.rate_limit_exceeded',
