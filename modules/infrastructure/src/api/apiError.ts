@@ -1,5 +1,7 @@
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import {
+  DomainError,
+  PasswordErrorCode,
   FileUploadError,
   FileUploadErrorCode,
   NotFoundError,
@@ -145,6 +147,10 @@ const FILE_UPLOAD_REASON_BY_STATUS: Readonly<Partial<Record<number, FileUploadEr
   404: FileUploadErrorCode.UPLOAD_NOT_FOUND,
   413: FileUploadErrorCode.FILE_TOO_LARGE,
 };
+
+function isPasswordErrorCode(code: string | undefined): code is PasswordErrorCode {
+  return Object.values<string>(PasswordErrorCode).includes(code ?? '');
+}
 
 function isFileRelatedRequest(config: InternalAxiosRequestConfig | undefined): boolean {
   const path = (config?.url ?? '').split('?')[0];
@@ -329,10 +335,17 @@ export function normalizeAxiosError(
   | ReservationSlotTakenError
   | ClientApplicationDomainError
   | ContactMessageDomainError
-  | TokenExchangeError {
+  | TokenExchangeError
+  | DomainError {
   const status = error.response?.status ?? 0;
   const body = error.response?.data;
   const message = body?.message ?? body?.error ?? error.message ?? 'An unexpected error occurred';
+
+  // Password policy 400 (register, admin create, admin reset): ValidationError has a fixed
+  // code, so a plain DomainError carries the BE code and the caller branches on `error.code`.
+  if (status === 400 && isPasswordErrorCode(body?.code)) {
+    return new DomainError(message, body.code);
+  }
 
   if (isFileRelatedRequest(error.config)) {
     const reason = FILE_UPLOAD_REASON_BY_STATUS[status];

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { AxiosError } from 'axios';
 import {
   ConflictError,
+  DomainError,
+  PasswordErrorCode,
   ReservationErrorCode,
   ReservationSlotTakenError,
   UnauthorizedError,
@@ -48,6 +50,30 @@ describe('normalizeAxiosError RESERVATION_SLOT_TAKEN', () => {
       }),
     );
     expect(result).toBeInstanceOf(ConflictError);
+  });
+});
+
+describe('normalizeAxiosError password policy codes', () => {
+  const cases = [
+    ['register', 'post', '/users/register'],
+    ['admin create', 'post', '/users/admin/accounts'],
+    ['admin reset password', 'post', '/users/admin/accounts/u1/reset-password'],
+  ] as const;
+
+  describe.each(cases)('%s', (_name, method, url) => {
+    it.each([PasswordErrorCode.TOO_SHORT, PasswordErrorCode.TOO_LONG])(
+      'maps 400 with code %s to an error carrying that code',
+      (code) => {
+        const result = normalizeAxiosError(make(method, url, 400, { message: 'bad', code }));
+        expect(result).toBeInstanceOf(DomainError);
+        expect((result as DomainError).code).toBe(code);
+      },
+    );
+  });
+
+  it('keeps 400 without a code as before on the register route', () => {
+    const result = normalizeAxiosError(make('post', '/users/register', 400, { message: 'empty' }));
+    expect(result).toBeInstanceOf(ApiError);
   });
 });
 
