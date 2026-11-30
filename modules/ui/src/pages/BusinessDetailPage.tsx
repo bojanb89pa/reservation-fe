@@ -11,7 +11,12 @@ import { useInvalidateResourceSlots } from '../hooks/useResourceSlots';
 import { BookingWidget } from '../components/booking/BookingWidget';
 import type { BookingSelection } from '../components/booking/BookingWidget';
 import type { Resource } from '@fe/domain';
-import { DEFAULT_CATEGORY_COLOR, ReservationSlotTakenError } from '@fe/domain';
+import {
+  DEFAULT_CATEGORY_COLOR,
+  ReservationErrorCode,
+  ReservationSlotTakenError,
+  UnprocessableEntityError,
+} from '@fe/domain';
 import { ErrorState } from '../components/ErrorState';
 import { BusinessImage } from '../components/business/BusinessImage';
 import { BusinessLocationsList } from '../components/business/BusinessLocationsList';
@@ -44,6 +49,7 @@ export function BusinessDetailPage() {
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [slotTakenMessage, setSlotTakenMessage] = useState<string | null>(null);
   const [reservationError, setReservationError] = useState(false);
+  const [startInPast, setStartInPast] = useState(false);
   const invalidateSlots = useInvalidateResourceSlots();
   const timezone = businessTimezone(locations);
 
@@ -58,6 +64,7 @@ export function BusinessDetailPage() {
     }
     setSlotTakenMessage(null);
     setReservationError(false);
+    setStartInPast(false);
     let reservation;
     try {
       reservation = await createReservation({
@@ -69,6 +76,11 @@ export function BusinessDetailPage() {
     } catch (err: unknown) {
       if (err instanceof ReservationSlotTakenError) {
         setSlotTakenMessage(err.message);
+        await invalidateSlots(selection.resource.id!);
+        return;
+      }
+      if (err instanceof UnprocessableEntityError && err.code === ReservationErrorCode.START_IN_PAST) {
+        setStartInPast(true);
         await invalidateSlots(selection.resource.id!);
         return;
       }
@@ -148,6 +160,11 @@ export function BusinessDetailPage() {
         {slotTakenMessage && (
           <div className="error-box" role="alert">
             {slotTakenMessage} {t('slotTaken.hint')}
+          </div>
+        )}
+        {startInPast && (
+          <div className="error-box" role="alert">
+            {t('businessDetail.startInPastError')}
           </div>
         )}
         {reservationError && (

@@ -110,6 +110,7 @@ const en = {
     loadError: 'This business could not be loaded. Please try again.',
     slotsLoadError: 'Time slots could not be loaded. Please try again.',
     reservationError: 'Your reservation could not be sent. Please try again.',
+    startInPastError: 'The reservation start time has already passed. Please pick another time.',
   },
   booking: {
     title: 'Booking details',
@@ -1141,6 +1142,7 @@ const en = {
     error: {
       generic: 'The reservation could not be created. Please try again.',
       slotTaken: 'That slot was just taken. Please pick another one.',
+      startInPast: 'The reservation start time has already passed. Please pick another time.',
       signInRequired: 'Sign in on the partner website to book a slot.',
       invalid_request: 'Your sign-in could not be verified (invalid request).',
       invalid_grant: 'Your sign-in was rejected. Please sign in again on the partner website.',

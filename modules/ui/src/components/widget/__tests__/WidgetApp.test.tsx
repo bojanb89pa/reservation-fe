@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { WIDGET_PROTOCOL_VERSION, WidgetMessageType } from '@fe/domain';
+import {
+  ReservationErrorCode,
+  UnprocessableEntityError,
+  WIDGET_PROTOCOL_VERSION,
+  WidgetMessageType,
+} from '@fe/domain';
 import type { WidgetConfig } from '@fe/domain';
 import '../../../i18n';
+import { businessToday } from '../../booking/businessToday';
 
 const PARTNER = 'https://partner.test';
 
@@ -15,7 +21,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // A slot later today, so the calendar's current month has a selectable day.
-const TODAY = new Date();
+// The calendar's "today" is the business date (Europe/Belgrade), not the machine's local date.
+const TODAY = businessToday(null);
 const TODAY_ISO = `${TODAY.getFullYear()}-${String(TODAY.getMonth() + 1).padStart(2, '0')}-${String(TODAY.getDate()).padStart(2, '0')}`;
 mocks.slots = [
   { startTime: `${TODAY_ISO}T23:00:00`, endTime: `${TODAY_ISO}T23:59:00`, status: 'AVAILABLE' },
@@ -226,6 +233,25 @@ describe('WidgetApp', () => {
 
     expect(screen.queryByTestId('widget-sign-in-pending')).toBeNull();
     expect(await screen.findByRole('tab', { name: /Room 1/ })).toBeInTheDocument();
+  });
+
+  it('shows the translated start-in-past message on 422 START_IN_PAST', async () => {
+    mocks.getWidgetConfig.mockResolvedValue(config());
+    mocks.exchange.mockResolvedValue({ accessToken: 'partner-token', expiresIn: 600 });
+    mocks.createReservation.mockRejectedValue(
+      new UnprocessableEntityError('past', ReservationErrorCode.START_IN_PAST),
+    );
+    const { loader } = connectLoader();
+    loader.token = 'id-token';
+    render(<WidgetApp />);
+
+    await pickSlot();
+    act(() => identity('id-token'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm reservation' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The reservation start time has already passed. Please pick another time.',
+    );
   });
 
   it('shows the confirm button for a signed-in user', async () => {

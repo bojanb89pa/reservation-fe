@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ReservationErrorCode,
   ReservationSlotTakenError,
   TokenExchangeError,
   TokenExchangeErrorCode,
+  UnprocessableEntityError,
   WIDGET_PROTOCOL_VERSION,
   WidgetMessageType,
   toReservationCreatedPayload,
@@ -37,8 +39,15 @@ interface Props {
 
 const TOKEN_EXCHANGE_CODES: readonly string[] = Object.values(TokenExchangeErrorCode);
 
+function isStartInPast(error: unknown): boolean {
+  return (
+    error instanceof UnprocessableEntityError && error.code === ReservationErrorCode.START_IN_PAST
+  );
+}
+
 function errorKeyFor(error: unknown): string {
   if (error instanceof ReservationSlotTakenError) return 'widget.error.slotTaken';
+  if (isStartInPast(error)) return 'widget.error.startInPast';
   if (error instanceof WidgetSignInRequiredError) return 'widget.error.signInRequired';
   if (error instanceof TokenExchangeError && TOKEN_EXCHANGE_CODES.includes(error.code)) {
     return `widget.error.${error.code}`;
@@ -106,7 +115,10 @@ export function WidgetBooking({
         onUnavailable(reason);
         return;
       }
-      if (error instanceof ReservationSlotTakenError && selection.resource.id) {
+      if (
+        (error instanceof ReservationSlotTakenError || isStartInPast(error)) &&
+        selection.resource.id
+      ) {
         await invalidateSlots(selection.resource.id);
       }
       setErrorKey(errorKeyFor(error));
