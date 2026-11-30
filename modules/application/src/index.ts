@@ -126,3 +126,5 @@ export { GetContactMessageForAdminUseCaseImpl } from './use-cases/contact-messag
 export { UpdateContactMessageForAdminUseCaseImpl } from './use-cases/contact-message/UpdateContactMessageForAdminUseCaseImpl';
 export { SendContactReplyForAdminUseCaseImpl } from './use-cases/contact-message/SendContactReplyForAdminUseCaseImpl';
 export { ListContactRepliesForAdminUseCaseImpl } from './use-cases/contact-message/ListContactRepliesForAdminUseCaseImpl';
+
+export { GetMailUsageUseCaseImpl } from './use-cases/mail-usage/GetMailUsageUseCaseImpl';
