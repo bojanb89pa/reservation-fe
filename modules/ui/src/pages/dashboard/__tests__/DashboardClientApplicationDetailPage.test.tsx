@@ -133,7 +133,9 @@ describe('DashboardClientApplicationDetailPage', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('switch', { name: 'Partner Acme Widget enabled' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Disable partner' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/not allowed to change this partner/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /not allowed to change this partner/i,
+    );
   });
 
   it('shows a generic message when the switch fails with HTTP 500', async () => {

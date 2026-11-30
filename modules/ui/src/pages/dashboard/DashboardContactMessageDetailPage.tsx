@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { MAX_CONTACT_ADMIN_NOTE_LENGTH } from '@fe/domain';
+import { MAX_CONTACT_ADMIN_NOTE_LENGTH, MAX_CONTACT_REPLY_BODY_LENGTH } from '@fe/domain';
 import type { UpdateContactMessageCommand } from '@fe/domain';
 import { useContactMessage, useUpdateContactMessage } from '../../hooks/useContactMessages';
+import { useContactReplies, useSendContactReply } from '../../hooks/useContactReplies';
 import { useAdminUserMessages } from '../../hooks/useAdminUserMessages';
 import { ErrorState } from '../../components/ErrorState';
 import styles from './DashboardContactMessageDetailPage.module.css';
@@ -16,8 +17,36 @@ export function DashboardContactMessageDetailPage() {
   const { data: message, isLoading, isError, refetch, isRefetching } = useContactMessage(id);
   const { mutateAsync: update, isPending } = useUpdateContactMessage();
 
+  const { data: replies, isError: repliesError } = useContactReplies(id);
+  const { mutateAsync: sendReply, isPending: isSending } = useSendContactReply();
+
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [replyBody, setReplyBody] = useState('');
+  const [replyNotice, setReplyNotice] = useState<string | null>(null);
+
+  // The history is shown oldest first regardless of the order the API returns.
+  const sortedReplies = [...(replies ?? [])].sort(
+    (a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime(),
+  );
+
+  const submitReply = async (body: string) => {
+    if (!id) return;
+    setError(null);
+    setReplyNotice(null);
+    try {
+      const reply = await sendReply({ id, command: { body } });
+      if (reply.deliveryStatus === 'SENT') {
+        setReplyBody('');
+      } else {
+        // FAILED is a 201 too: keep the text and show the notice; the entry itself shows the error.
+        setReplyBody(body);
+        setReplyNotice(t('dashboardContactMessageDetail.replyFailedNotice'));
+      }
+    } catch (err: unknown) {
+      setError(errorMessage(err));
+    }
+  };
 
   const savedNote = message?.adminNote ?? '';
   useEffect(() => {
@@ -157,6 +186,83 @@ export function DashboardContactMessageDetailPage() {
           >
             {t('dashboardContactMessageDetail.archive')}
           </button>
+        </div>
+
+        <div className={styles.replySection}>
+          <h2 className={styles.noteLabel}>{t('dashboardContactMessageDetail.replyHistory')}</h2>
+          {repliesError && (
+            <div className="error-box" role="alert">
+              {t('dashboardContactMessageDetail.replyLoadError')}
+            </div>
+          )}
+          {!repliesError && sortedReplies.length === 0 && (
+            <p className={styles.counter}>{t('dashboardContactMessageDetail.replyEmpty')}</p>
+          )}
+          <ul className={styles.replyList}>
+            {sortedReplies.map((reply) => (
+              <li key={reply.id} className={styles.reply} data-testid="contact-reply">
+                <div className={styles.replyMeta}>
+                  <span>{formatDate(reply.sentAt)}</span>
+                  <span
+                    className={reply.deliveryStatus === 'FAILED' ? styles.replyFailed : undefined}
+                  >
+                    {reply.deliveryStatus === 'SENT'
+                      ? t('dashboardContactMessageDetail.replySent')
+                      : t('dashboardContactMessageDetail.replyFailed')}
+                  </span>
+                </div>
+                <p className={styles.replyBody}>{reply.body}</p>
+                {reply.deliveryStatus === 'FAILED' && (
+                  <>
+                    {reply.error && <p className={styles.replyFailed}>{reply.error}</p>}
+                    <div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={isSending}
+                        onClick={() => submitReply(reply.body)}
+                      >
+                        {t('dashboardContactMessageDetail.replyRetry')}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          {replyNotice && (
+            <div className="error-box" role="alert">
+              {replyNotice}
+            </div>
+          )}
+          <div className={styles.noteField}>
+            <label className={styles.noteLabel} htmlFor="contact-message-reply">
+              {t('dashboardContactMessageDetail.replyLabel')}
+            </label>
+            <textarea
+              id="contact-message-reply"
+              className={`form-input ${styles.textarea}`}
+              maxLength={MAX_CONTACT_REPLY_BODY_LENGTH}
+              value={replyBody}
+              onChange={(e) => setReplyBody(e.target.value)}
+            />
+            <span className={styles.counter}>
+              {replyBody.length} / {MAX_CONTACT_REPLY_BODY_LENGTH}
+            </span>
+          </div>
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={isSending || replyBody.trim().length === 0}
+              onClick={() => submitReply(replyBody)}
+            >
+              {isSending
+                ? t('dashboardContactMessageDetail.replySending')
+                : t('dashboardContactMessageDetail.replySend')}
+            </button>
+          </div>
         </div>
       </section>
     </div>
