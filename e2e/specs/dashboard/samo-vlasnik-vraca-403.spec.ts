@@ -18,12 +18,6 @@ interface BusinessDto {
   allowOverlappingPendingReservations: boolean;
 }
 
-interface MembershipDto {
-  id: string;
-  userId: string | null;
-  email: string | null;
-}
-
 interface ErrorDto {
   code?: string;
 }
@@ -52,7 +46,7 @@ async function expectOwnerRequired(response: APIResponse, label: string): Promis
   expect(((await response.json()) as ErrorDto).code, `${label}: code`).toBe(OWNER_REQUIRED_CODE);
 }
 
-async function createOwnedBusiness(): Promise<{ owner: Credentials; business: BusinessDto }> {
+async function createOwnedBusiness(): Promise<{ owner: Credentials; ownerId: string; business: BusinessDto }> {
   const owner = await createActivatedUser({ email: uniqueEmail('samo-vlasnik') });
   const adminApi = await ApiClient.as(adminCredentials());
   try {
@@ -78,7 +72,7 @@ async function createOwnedBusiness(): Promise<{ owner: Credentials; business: Bu
       },
     });
     await expectStatus(created, 200, 'POST /businesses/admin');
-    return { owner, business: (await created.json()) as BusinessDto };
+    return { owner, ownerId: found.id, business: (await created.json()) as BusinessDto };
   } finally {
     await adminApi.dispose();
   }
@@ -188,12 +182,15 @@ test.describe('BUSINESS_OWNER_REQUIRED vraća 403', () => {
         'vlasnik dodaje zaposlenog',
       );
       const body = { data: { businessId: business.id, email: employee.email } };
-      await expectOwnerRequired(
+      // auth-service ErrorResponse nosi samo `message` (bez `code`), pa se proverava status 403.
+      await expectStatus(
         await employeeApi.auth.post('users/notify-membership', body),
+        403,
         'zaposleni, notify-membership',
       );
-      await expectOwnerRequired(
+      await expectStatus(
         await otherOwnerApi.auth.post('users/notify-membership', body),
+        403,
         'tuđi vlasnik, notify-membership',
       );
     } finally {
@@ -207,7 +204,7 @@ test.describe('BUSINESS_OWNER_REQUIRED vraća 403', () => {
     page,
     loginAs,
   }) => {
-    const { owner, business } = await createOwnedBusiness();
+    const { owner, ownerId, business } = await createOwnedBusiness();
     const coOwner = await createActivatedUser({ email: uniqueEmail('samo-vlasnik-savlasnik') });
 
     const adminApi = await ApiClient.as(adminCredentials());
@@ -225,11 +222,7 @@ test.describe('BUSINESS_OWNER_REQUIRED vraća 403', () => {
       await expect(page.getByRole('button', { name: 'Save deadline' })).toBeVisible();
 
       // Prvom vlasniku se oduzima vlasništvo dok je strana već otvorena (sekcije su i dalje prikazane).
-      const owners = await adminApi.get(`/businesses/${business.id}/owners`);
-      await expectStatus(owners, 200, 'GET owners');
-      const original = ((await owners.json()) as MembershipDto[]).find((m) => m.email === owner.email);
-      if (!original?.userId) throw new Error('vlasnik nije u listi vlasnika');
-      const removed = await adminApi.delete(`/businesses/${business.id}/owners/${original.userId}`);
+      const removed = await adminApi.delete(`/businesses/${business.id}/owners/${ownerId}`);
       expect(removed.ok(), `admin uklanja prvog vlasnika: HTTP ${removed.status()}`).toBe(true);
 
       await overlappingSwitch.click();
