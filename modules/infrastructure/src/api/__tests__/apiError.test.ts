@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AxiosError } from 'axios';
 import {
-  ConflictError,
+  BusinessErrorCode,
+  BusinessOwnerRequiredError,
   ReservationErrorCode,
   ReservationSlotTakenError,
   UnauthorizedError,
@@ -40,14 +41,15 @@ describe('normalizeAxiosError RESERVATION_SLOT_TAKEN', () => {
     expect(result).toBeInstanceOf(ApiError);
   });
 
-  it('maps owner_required 409 on the setting route to ConflictError', () => {
+  it('maps owner_required 403 on the setting route to BusinessOwnerRequiredError', () => {
     const result = normalizeAxiosError(
-      make('patch', '/businesses/b1/overlapping-pending-reservations', 409, {
+      make('patch', '/businesses/b1/overlapping-pending-reservations', 403, {
         message: 'error.business.owner_required',
         code: 'error.business.owner_required',
       }),
     );
-    expect(result).toBeInstanceOf(ConflictError);
+    expect(result).toBeInstanceOf(BusinessOwnerRequiredError);
+    expect((result as BusinessOwnerRequiredError).code).toBe(BusinessErrorCode.OWNER_REQUIRED);
   });
 });
 
@@ -100,15 +102,16 @@ describe('normalizeAxiosError adding a business member', () => {
 });
 
 describe('normalizeAxiosError cancellation deadline', () => {
-  it('maps owner_required 409 on PUT/DELETE cancellation-deadline to ConflictError', () => {
+  it('maps owner_required 403 on PUT/DELETE cancellation-deadline to BusinessOwnerRequiredError', () => {
     for (const method of ['put', 'delete']) {
       const result = normalizeAxiosError(
-        make(method, '/businesses/b1/cancellation-deadline', 409, {
+        make(method, '/businesses/b1/cancellation-deadline', 403, {
           message: 'Samo vlasnik',
           code: 'error.business.owner_required',
         }),
       );
-      expect(result).toBeInstanceOf(ConflictError);
+      expect(result).toBeInstanceOf(BusinessOwnerRequiredError);
+      expect((result as BusinessOwnerRequiredError).code).toBe(BusinessErrorCode.OWNER_REQUIRED);
       expect(result.message).toBe('Samo vlasnik');
     }
   });
