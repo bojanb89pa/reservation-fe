@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BusinessErrorCode,
+  BusinessOwnerRequiredError,
   MIN_CANCELLATION_NOTICE_MINUTES,
   MAX_CANCELLATION_NOTICE_MINUTES,
 } from '@fe/domain';
@@ -23,6 +24,7 @@ const UNIT_MINUTES: Record<Unit, number> = { minutes: 1, hours: 60, days: 1440 }
 const UNITS: Unit[] = ['minutes', 'hours', 'days'];
 
 function errorCodeOf(err: unknown): string | undefined {
+  if (err instanceof BusinessOwnerRequiredError) return BusinessErrorCode.OWNER_REQUIRED;
   if (!(err instanceof Error)) return undefined;
   return (err as { code?: string }).code ?? err.message;
 }
