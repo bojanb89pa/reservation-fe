@@ -4,6 +4,7 @@ import {
   FileUploadErrorCode,
   NotFoundError,
   ConflictError,
+  BusinessOwnerRequiredError,
   UnprocessableEntityError,
   ValidationError,
   UnauthorizedError,
@@ -214,9 +215,9 @@ function toCancellationDeadlineError(
   status: number,
   message: string,
   body: ApiErrorBody | undefined,
-): ConflictError | UnprocessableEntityError | null {
-  if (status === 409 && body?.code === BusinessErrorCode.OWNER_REQUIRED) {
-    return new ConflictError(message);
+): BusinessOwnerRequiredError | UnprocessableEntityError | null {
+  if (status === 403 && body?.code === BusinessErrorCode.OWNER_REQUIRED) {
+    return new BusinessOwnerRequiredError(message);
   }
   if (status === 422 && body?.code === BusinessErrorCode.CANCELLATION_MIN_NOTICE_INVALID) {
     return toUnprocessableWithCode(message, body);
@@ -327,6 +328,7 @@ export function normalizeAxiosError(
   | AdminUserDomainError
   | ReservationCancelDomainError
   | ReservationSlotTakenError
+  | BusinessOwnerRequiredError
   | ClientApplicationDomainError
   | ContactMessageDomainError
   | TokenExchangeError {
@@ -401,9 +403,12 @@ export function normalizeAxiosError(
     return new ReservationSlotTakenError(message);
   }
 
-  // WARNING: 409 on the owner-only setting route mapped to ConflictError (message only, `code` dropped) — verify before merging
-  if (status === 409 && isOverlappingPendingRequest(error.config)) {
-    return new ConflictError(message);
+  if (
+    status === 403 &&
+    body?.code === BusinessErrorCode.OWNER_REQUIRED &&
+    isOverlappingPendingRequest(error.config)
+  ) {
+    return new BusinessOwnerRequiredError(message);
   }
 
   return new ApiError(message, status, body);
