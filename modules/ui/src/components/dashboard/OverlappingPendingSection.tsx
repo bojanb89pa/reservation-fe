@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BusinessErrorCode } from '@fe/domain';
+import { BusinessErrorCode, BusinessOwnerRequiredError } from '@fe/domain';
 import type { Business } from '@fe/domain';
 import { useIsBusinessOwner } from '../../hooks/useBusinessMembers';
 import { useUpdateOverlappingPendingSetting } from '../../hooks/useUpdateOverlappingPendingSetting';
@@ -11,6 +11,7 @@ interface Props {
 }
 
 function isOwnerRequiredError(err: unknown): boolean {
+  if (err instanceof BusinessOwnerRequiredError) return true;
   return (
     err instanceof Error &&
     ((err as { code?: string }).code === BusinessErrorCode.OWNER_REQUIRED ||

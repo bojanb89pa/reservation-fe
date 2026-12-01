@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BusinessErrorCode } from '@fe/domain';
+import { BusinessErrorCode, BusinessOwnerRequiredError } from '@fe/domain';
 import type { Business } from '@fe/domain';
 import { CancellationDeadlineSection } from '../CancellationDeadlineSection';
 import '../../../i18n';
@@ -117,9 +117,7 @@ describe('CancellationDeadlineSection', () => {
   });
 
   it('shows a localized message on OWNER_REQUIRED', async () => {
-    removeExecute.mockRejectedValue(
-      Object.assign(new Error('x'), { code: BusinessErrorCode.OWNER_REQUIRED }),
-    );
+    removeExecute.mockRejectedValue(new BusinessOwnerRequiredError());
     renderSection({ ...business, minNoticeMinutes: 60 });
     fireEvent.click(screen.getByRole('button', { name: 'Remove deadline' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
