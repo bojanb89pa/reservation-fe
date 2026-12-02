@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BusinessErrorCode } from '@fe/domain';
+import { BusinessOwnerRequiredError } from '@fe/domain';
 import type { Business } from '@fe/domain';
 import { OverlappingPendingSection } from '../OverlappingPendingSection';
 import '../../../i18n';
@@ -72,9 +72,7 @@ describe('OverlappingPendingSection', () => {
   });
 
   it('shows a localized message on OWNER_REQUIRED', async () => {
-    execute.mockRejectedValue(
-      Object.assign(new Error('x'), { code: BusinessErrorCode.OWNER_REQUIRED }),
-    );
+    execute.mockRejectedValue(new BusinessOwnerRequiredError());
     renderSection();
     fireEvent.click(screen.getByRole('switch'));
     expect(await screen.findByRole('alert')).toHaveTextContent(

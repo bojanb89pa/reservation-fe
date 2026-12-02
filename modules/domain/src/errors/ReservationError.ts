@@ -23,10 +23,21 @@ export class ReservationSlotTakenError extends DomainError {
 }
 
 export enum BusinessErrorCode {
-  /** BE message key for a 409 when a non-owner changes owner-only settings. */
+  /** BE message key for a 403 when a non-owner changes owner-only settings (was 409 before BE#433). */
   OWNER_REQUIRED = 'error.business.owner_required',
   /** BE message key for a 422 when the deadline is outside 1..43200 minutes. */
   CANCELLATION_MIN_NOTICE_INVALID = 'error.business.cancellation_min_notice_invalid',
+}
+
+/**
+ * A non-owner called an owner-only business route (HTTP 403,
+ * `code: error.business.owner_required`).
+ */
+export class BusinessOwnerRequiredError extends DomainError {
+  constructor(message: string = BusinessErrorCode.OWNER_REQUIRED) {
+    super(message, BusinessErrorCode.OWNER_REQUIRED);
+    this.name = 'BusinessOwnerRequiredError';
+  }
 }
 
 export enum ReservationCancellationErrorCode {
