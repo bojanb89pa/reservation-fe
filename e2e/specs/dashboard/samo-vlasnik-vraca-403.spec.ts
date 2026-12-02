@@ -2,7 +2,9 @@
 //
 // Pokriva kriterijume iz kontrolnog tiketa reservation-agents#126:
 //  - PATCH overlapping-pending-reservations i PUT|DELETE cancellation-deadline vraćaju 403
-//    sa `code: error.business.owner_required` za člana koji nije vlasnik; vlasnik i admin rade;
+//    sa `code: error.business.owner_required` za člana koji nije vlasnik; vlasnik radi;
+//  - admin koji nije vlasnik biznisa takođe dobija 403 (odluka vlasnika projekta, 2026-12-02:
+//    ova podešavanja menja samo vlasnik; BE nikad nije propuštao admina);
 //  - notify-membership u auth-service-u vraća 403 za isti slučaj;
 //  - FE u obe sekcije prikazuje poruku „samo vlasnik“ za 403.
 
@@ -134,7 +136,7 @@ test.describe('BUSINESS_OWNER_REQUIRED vraća 403', () => {
     }
   });
 
-  test('API: vlasnik i admin i dalje menjaju podešavanja (200)', async () => {
+  test('API: vlasnik menja podešavanja (200), admin koji nije vlasnik dobija 403', async () => {
     const { owner, business } = await createOwnedBusiness();
     const ownerApi = await ApiClient.as(owner);
     const adminApi = await ApiClient.as(adminCredentials());
@@ -149,17 +151,22 @@ test.describe('BUSINESS_OWNER_REQUIRED vraća 403', () => {
         200,
         'vlasnik, PUT deadline',
       );
-      await expectStatus(
+      await expectOwnerRequired(
         await adminApi.patch(overlappingPath(business.id), { data: { allowOverlappingPendingReservations: true } }),
-        200,
         'admin, PATCH overlapping',
       );
-      await expectStatus(
+      await expectOwnerRequired(
         await adminApi.put(deadlinePath(business.id), { data: { minNoticeMinutes: 45 } }),
-        200,
         'admin, PUT deadline',
       );
-      await expectStatus(await adminApi.delete(deadlinePath(business.id)), 200, 'admin, DELETE deadline');
+      await expectOwnerRequired(await adminApi.delete(deadlinePath(business.id)), 'admin, DELETE deadline');
+
+      const afterAdmin = await ownerApi.get(`/businesses/${business.id}`);
+      await expectStatus(afterAdmin, 200, 'GET /businesses/:id');
+      const state = (await afterAdmin.json()) as BusinessDto;
+      expect(state.minNoticeMinutes).toBe(30);
+      expect(state.allowOverlappingPendingReservations).toBe(false);
+
       await expectStatus(await ownerApi.delete(deadlinePath(business.id)), 200, 'vlasnik, DELETE deadline');
     } finally {
       await ownerApi.dispose();
