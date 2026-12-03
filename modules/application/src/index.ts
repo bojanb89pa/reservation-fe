@@ -67,6 +67,7 @@ export { RejectReservationUseCaseImpl } from './use-cases/reservation/RejectRese
 export { CancelReservationUseCaseImpl } from './use-cases/reservation/CancelReservationUseCaseImpl';
 
 export { CreateResourceUseCaseImpl } from './use-cases/resource/CreateResourceUseCaseImpl';
+export { UpdateResourceUseCaseImpl } from './use-cases/resource/UpdateResourceUseCaseImpl';
 export { GetAllResourcesUseCaseImpl } from './use-cases/resource/GetAllResourcesUseCaseImpl';
 export { GetResourceSlotsUseCaseImpl } from './use-cases/resource/GetResourceSlotsUseCaseImpl';
 export { GetAvailabilityBlocksUseCaseImpl } from './use-cases/resource/GetAvailabilityBlocksUseCaseImpl';
