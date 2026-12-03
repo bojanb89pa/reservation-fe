@@ -81,7 +81,13 @@ export type {
 export { normalizeReservationOrigin } from './entities/Reservation';
 export type { SearchResult } from './entities/SearchResult';
 export type { NearbyBusiness, NearbyBusinessLocation } from './entities/NearbyBusiness';
-export type { Resource, CreateResourceCommand } from './entities/Resource';
+export type {
+  Resource,
+  ManagementResource,
+  CreateResourceCommand,
+  UpdateResourceCommand,
+} from './entities/Resource';
+export { MAX_RESOURCE_NOTIFICATION_EMAIL_LENGTH } from './entities/Resource';
 export type {
   ResourceAvailabilityRule,
   CreateAvailabilityRuleCommand,
@@ -208,6 +214,7 @@ export {
   McpClientConsentErrorCode,
 } from './errors/ClientApplicationError';
 export { TokenExchangeError, TokenExchangeErrorCode } from './errors/TokenExchangeError';
+export { ResourceErrorCode } from './errors/ResourceError';
 
 // Repository interfaces
 export type { AuthRepository } from './repositories/AuthRepository';
@@ -311,6 +318,7 @@ export type { ApproveReservationUseCase } from './use-cases/reservation/ApproveR
 export type { RejectReservationUseCase } from './use-cases/reservation/RejectReservationUseCase';
 export type { CancelReservationUseCase } from './use-cases/reservation/CancelReservationUseCase';
 export type { CreateResourceUseCase } from './use-cases/resource/CreateResourceUseCase';
+export type { UpdateResourceUseCase } from './use-cases/resource/UpdateResourceUseCase';
 export type { GetAllResourcesUseCase } from './use-cases/resource/GetAllResourcesUseCase';
 export type { GetResourceSlotsUseCase } from './use-cases/resource/GetResourceSlotsUseCase';
 export type { GetAvailabilityBlocksUseCase } from './use-cases/resource/GetAvailabilityBlocksUseCase';
