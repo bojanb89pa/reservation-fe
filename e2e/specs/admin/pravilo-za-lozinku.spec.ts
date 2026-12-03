@@ -160,7 +160,9 @@ test.describe('pravilo za lozinku — FE forme', () => {
 
     await page.getByLabel('Password').fill('Abcdef12');
     await page.getByRole('button', { name: 'Create user' }).click();
-    await expect(page.getByText(email, { exact: true })).toBeVisible();
+    // lista je paginirana, pa se novi korisnik traži preko pretrage
+    await page.getByPlaceholder('Search by name or email…').fill(email);
+    await expect(page.getByRole('row', { name: new RegExp(email) })).toBeVisible();
   });
 
   test('ResetPasswordDialog: prekratka i predugačka lozinka prikazuju poruku', async ({
