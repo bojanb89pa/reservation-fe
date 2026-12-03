@@ -11,6 +11,7 @@ import {
   ReservationSlotTakenError,
   ReservationErrorCode,
   BusinessErrorCode,
+  ResourceErrorCode,
   ReservationCancellationErrorCode,
   TokenExchangeError,
   ContactMessageErrorCode,
@@ -96,6 +97,10 @@ const CONTACT_SUBMIT_PATH = /\/contact\/?$/;
 const ADMIN_CONTACT_MESSAGE_PATH = /\/admin\/contact-messages\/(?!count\/?$)([^/]+)\/?$/;
 /** `GET|POST /auth/admin/contact-messages/{id}/replies` — replies of a single contact message. */
 const ADMIN_CONTACT_REPLIES_PATH = /\/admin\/contact-messages\/([^/]+)\/replies\/?$/;
+/** `POST /businesses/{id}/resources` — creating a resource. */
+const RESOURCE_CREATE_PATH = /\/businesses\/[^/]+\/resources\/?$/;
+/** `PUT /resources/{id}` — updating a resource. */
+const RESOURCE_UPDATE_PATH = /\/resources\/[^/]+\/?$/;
 const TOKEN_EXCHANGE_GRANT = 'urn:ietf:params:oauth:grant-type:token-exchange';
 
 // WARNING: 401 on admin-user routes stays a generic ApiError (not UnauthorizedError) because authInterceptors.ts's refresh-retry only fires for `instanceof ApiError` — verify before merging
@@ -189,6 +194,15 @@ function isReservationCreateRequest(config: InternalAxiosRequestConfig | undefin
   const path = (config?.url ?? '').split('?')[0];
   const method = (config?.method ?? '').toUpperCase();
   return method === 'POST' && RESERVATION_CREATE_PATH.test(path);
+}
+
+function isResourceWriteRequest(config: InternalAxiosRequestConfig | undefined): boolean {
+  const path = (config?.url ?? '').split('?')[0];
+  const method = (config?.method ?? '').toUpperCase();
+  return (
+    (method === 'POST' && RESOURCE_CREATE_PATH.test(path)) ||
+    (method === 'PUT' && RESOURCE_UPDATE_PATH.test(path))
+  );
 }
 
 function isOverlappingPendingRequest(config: InternalAxiosRequestConfig | undefined): boolean {
@@ -385,6 +399,14 @@ export function normalizeAxiosError(
   if (isTokenExchangeRequest(error.config)) {
     const tokenExchangeError = toTokenExchangeError(body);
     if (tokenExchangeError) return tokenExchangeError;
+  }
+
+  if (
+    status === 400 &&
+    body?.code === ResourceErrorCode.NOTIFICATION_EMAIL_INVALID &&
+    isResourceWriteRequest(error.config)
+  ) {
+    return toUnprocessableWithCode(message, body);
   }
 
   if (

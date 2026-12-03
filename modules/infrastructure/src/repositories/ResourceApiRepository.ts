@@ -2,10 +2,20 @@ import type { AxiosInstance } from 'axios';
 import type {
   ResourceRepository,
   Resource,
+  ManagementResource,
   CreateResourceCommand,
+  UpdateResourceCommand,
   PageRequest,
   PageResponse,
 } from '@fe/domain';
+
+type ManagementResourceDto = Omit<ManagementResource, 'notificationEmail'> & {
+  notificationEmail?: string | null;
+};
+
+function toManagementResource(dto: ManagementResourceDto): ManagementResource {
+  return { ...dto, notificationEmail: dto.notificationEmail ?? null };
+}
 
 export class ResourceApiRepository implements ResourceRepository {
   constructor(private readonly client: AxiosInstance) {}
@@ -26,12 +36,24 @@ export class ResourceApiRepository implements ResourceRepository {
     return response.data;
   }
 
-  async create(businessId: string, command: CreateResourceCommand): Promise<Resource> {
-    const response = await this.client.post<Resource>(`/businesses/${businessId}/resources`, {
-      id: null,
-      businessId,
-      ...command,
+  async create(businessId: string, command: CreateResourceCommand): Promise<ManagementResource> {
+    const response = await this.client.post<ManagementResourceDto>(
+      `/businesses/${businessId}/resources`,
+      {
+        id: null,
+        businessId,
+        ...command,
+      },
+    );
+    return toManagementResource(response.data);
+  }
+
+  async update(id: string, command: UpdateResourceCommand): Promise<ManagementResource> {
+    // PUT is a full replacement: an absent or empty email is sent as null so the address is cleared.
+    const response = await this.client.put<ManagementResourceDto>(`/resources/${id}`, {
+      name: command.name,
+      notificationEmail: command.notificationEmail || null,
     });
-    return response.data;
+    return toManagementResource(response.data);
   }
 }
