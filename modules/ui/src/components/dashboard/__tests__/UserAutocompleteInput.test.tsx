@@ -110,7 +110,9 @@ describe('UserAutocompleteInput', () => {
   });
 
   it('treats a 403 on search as an empty result without surfacing an error', async () => {
-    searchUsersUseCase.execute.mockRejectedValue(Object.assign(new Error('Forbidden'), { status: 403 }));
+    searchUsersUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('Forbidden'), { status: 403 }),
+    );
 
     renderWithClient(
       <UserAutocompleteInput

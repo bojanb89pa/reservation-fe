@@ -58,7 +58,8 @@ export function CancellationDeadlineSection({ business }: Props) {
 
   const toMessage = (err: unknown): string => {
     const code = errorCodeOf(err);
-    if (code === BusinessErrorCode.OWNER_REQUIRED) return t('cancellationDeadline.errorOwnerRequired');
+    if (code === BusinessErrorCode.OWNER_REQUIRED)
+      return t('cancellationDeadline.errorOwnerRequired');
     if (code === BusinessErrorCode.CANCELLATION_MIN_NOTICE_INVALID)
       return t('cancellationDeadline.errorInvalid');
     return t('cancellationDeadline.errorGeneric');

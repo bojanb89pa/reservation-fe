@@ -109,7 +109,11 @@ export function MemberSection({ businessId, role, title }: Props) {
           placeholder={t('memberSection.userSearchPlaceholder')}
           disabled={adding}
         />
-        <button type="submit" className="btn btn-secondary" disabled={adding || (!selectedUser && !typedEmail.trim())}>
+        <button
+          type="submit"
+          className="btn btn-secondary"
+          disabled={adding || (!selectedUser && !typedEmail.trim())}
+        >
           {t(`memberSection.${role}.addButton`)}
         </button>
       </form>

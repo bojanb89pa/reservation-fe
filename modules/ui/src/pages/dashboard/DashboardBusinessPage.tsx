@@ -18,8 +18,10 @@ import { BusinessImageSection } from '../../components/dashboard/BusinessImageSe
 import { OverlappingPendingSection } from '../../components/dashboard/OverlappingPendingSection';
 import { CancellationDeadlineSection } from '../../components/dashboard/CancellationDeadlineSection';
 import { ServiceSection } from '../../components/business-service/ServiceSection';
+import { ResourceEditForm } from '../../components/dashboard/ResourceEditForm';
+import { ResourceNotificationEmailField } from '../../components/dashboard/ResourceNotificationEmailField';
 import type { ResourceType, DayOfWeek } from '@fe/domain';
-import { DAYS_ORDERED, DAY_LABELS } from '@fe/domain';
+import { DAYS_ORDERED, DAY_LABELS, ResourceErrorCode } from '@fe/domain';
 import styles from './DashboardBusinessPage.module.css';
 
 const RESOURCE_TYPES: ResourceType[] = [
@@ -49,6 +51,9 @@ export function DashboardBusinessPage() {
 
   const [resourceName, setResourceName] = useState('');
   const [resourceType, setResourceType] = useState<ResourceType>('EMPLOYEE');
+  const [resourceEmail, setResourceEmail] = useState('');
+  const [resourceError, setResourceError] = useState<string | null>(null);
+  const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
   const { mutateAsync: createResource, isPending: creatingResource } = useCreateResource(id!);
 
   const [activeResourceId, setActiveResourceId] = useState<string | null>(null);
@@ -67,8 +72,24 @@ export function DashboardBusinessPage() {
   const handleAddResource = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resourceName.trim()) return;
-    await createResource({ name: resourceName.trim(), type: resourceType });
-    setResourceName('');
+    setResourceError(null);
+    try {
+      await createResource({
+        name: resourceName.trim(),
+        type: resourceType,
+        notificationEmail: resourceEmail.trim() || null,
+      });
+      setResourceName('');
+      setResourceEmail('');
+    } catch (err: unknown) {
+      const invalid =
+        err instanceof Error && err.message.includes(ResourceErrorCode.NOTIFICATION_EMAIL_INVALID);
+      setResourceError(
+        invalid
+          ? t('dashboardBusiness.notificationEmailInvalid')
+          : t('dashboardBusiness.resourceSaveError'),
+      );
+    }
   };
 
   const handleAddRule = async (e: React.FormEvent) => {
@@ -136,22 +157,38 @@ export function DashboardBusinessPage() {
 
         <div className={styles.reqList}>
           {resources.map((r) => (
-            <div key={r.id} className={styles.reqRow}>
-              <div className={styles.reqMeta}>
-                <span className={styles.reqName}>{r.name}</span>
-                <span className={styles.reqSub}>{r.type}</span>
+            <div key={r.id}>
+              <div className={styles.reqRow}>
+                <div className={styles.reqMeta}>
+                  <span className={styles.reqName}>{r.name}</span>
+                  <span className={styles.reqSub}>{r.type}</span>
+                </div>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  aria-label={`${t('dashboardBusiness.editResource')} ${r.name}`}
+                  onClick={() => setEditingResourceId(r.id === editingResourceId ? null : r.id)}
+                >
+                  {t('dashboardBusiness.editResource')}
+                </button>
+                <button
+                  className={[
+                    'btn btn-ghost btn-sm',
+                    activeResourceId === r.id ? styles.activeBtn : '',
+                  ].join(' ')}
+                  onClick={() => setActiveResourceId(r.id === activeResourceId ? null : r.id)}
+                >
+                  {activeResourceId === r.id
+                    ? t('dashboardBusiness.hideRules')
+                    : t('dashboardBusiness.availabilityRules')}
+                </button>
               </div>
-              <button
-                className={[
-                  'btn btn-ghost btn-sm',
-                  activeResourceId === r.id ? styles.activeBtn : '',
-                ].join(' ')}
-                onClick={() => setActiveResourceId(r.id === activeResourceId ? null : r.id)}
-              >
-                {activeResourceId === r.id
-                  ? t('dashboardBusiness.hideRules')
-                  : t('dashboardBusiness.availabilityRules')}
-              </button>
+              {editingResourceId === r.id && (
+                <ResourceEditForm
+                  businessId={id!}
+                  resource={r}
+                  onDone={() => setEditingResourceId(null)}
+                />
+              )}
             </div>
           ))}
         </div>
@@ -173,6 +210,12 @@ export function DashboardBusinessPage() {
             placeholder={t('dashboardBusiness.resourceNamePlaceholder')}
             value={resourceName}
             onChange={(e) => setResourceName(e.target.value)}
+          />
+          <ResourceNotificationEmailField
+            businessId={id!}
+            value={resourceEmail}
+            onChange={setResourceEmail}
+            errorMessage={resourceError}
           />
           <button type="submit" className="btn btn-secondary" disabled={creatingResource}>
             {t('dashboardBusiness.addResource')}

@@ -51,6 +51,7 @@ import {
   NotifyBusinessMembershipUseCaseImpl,
   GetAllResourcesUseCaseImpl,
   CreateResourceUseCaseImpl,
+  UpdateResourceUseCaseImpl,
   GetResourceSlotsUseCaseImpl,
   GetAvailabilityBlocksUseCaseImpl,
   CreateReservationUseCaseImpl,
@@ -235,6 +236,7 @@ export const notifyBusinessMembershipUseCase = new NotifyBusinessMembershipUseCa
 
 export const getAllResourcesUseCase = new GetAllResourcesUseCaseImpl(resourceRepository);
 export const createResourceUseCase = new CreateResourceUseCaseImpl(resourceRepository);
+export const updateResourceUseCase = new UpdateResourceUseCaseImpl(resourceRepository);
 export const getResourceSlotsUseCase = new GetResourceSlotsUseCaseImpl(resourceSlotRepository);
 export const getAvailabilityBlocksUseCase = new GetAvailabilityBlocksUseCaseImpl(
   availabilityBlockRepository,
