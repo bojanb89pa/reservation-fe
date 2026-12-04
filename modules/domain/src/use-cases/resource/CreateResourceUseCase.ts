@@ -1,5 +1,5 @@
-import type { Resource, CreateResourceCommand } from '../../entities/Resource';
+import type { ManagementResource, CreateResourceCommand } from '../../entities/Resource';
 
 export interface CreateResourceUseCase {
-  execute(businessId: string, command: CreateResourceCommand): Promise<Resource>;
+  execute(businessId: string, command: CreateResourceCommand): Promise<ManagementResource>;
 }

@@ -44,9 +44,7 @@ export function UserAutocompleteInput({
     return (
       <div className={styles.selectedUser}>
         <div className={styles.selectedUserInfo}>
-          <span className={styles.selectedUserName}>
-            {displayName(selectedUser)}
-          </span>
+          <span className={styles.selectedUserName}>{displayName(selectedUser)}</span>
           {displayName(selectedUser) !== selectedUser.email && (
             <span className={styles.selectedUserEmail}>{selectedUser.email}</span>
           )}
@@ -83,9 +81,7 @@ export function UserAutocompleteInput({
                 className={styles.suggestionButton}
                 onClick={() => handleSelect(user)}
               >
-                <span className={styles.suggestionName}>
-                  {displayName(user)}
-                </span>
+                <span className={styles.suggestionName}>{displayName(user)}</span>
                 {displayName(user) !== user.email && (
                   <span className={styles.suggestionEmail}>{user.email}</span>
                 )}

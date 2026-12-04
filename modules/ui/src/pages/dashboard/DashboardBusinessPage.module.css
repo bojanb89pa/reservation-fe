@@ -86,7 +86,7 @@
 
 .reqRow {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   gap: 18px;
   align-items: center;
   padding: 14px 20px;
