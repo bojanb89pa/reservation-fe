@@ -103,6 +103,13 @@ export type {
   UpdateUserStatusCommand,
   ResetUserPasswordCommand,
 } from './entities/User';
+export {
+  MIN_PASSWORD_LENGTH,
+  MAX_PASSWORD_BYTES,
+  utf8ByteLength,
+  validatePassword,
+} from './entities/PasswordPolicy';
+export { PasswordErrorCode } from './errors/PasswordError';
 export type { UserSummary } from './entities/UserSummary';
 export type {
   ClientApplication,

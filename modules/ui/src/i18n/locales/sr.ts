@@ -982,6 +982,10 @@ const sr: Translation = {
     delete: 'Obriši',
     changeStatus: 'Promeni status',
   },
+  passwordPolicy: {
+    tooShort: 'Lozinka mora imati najmanje {{min}} karaktera.',
+    tooLong: 'Lozinka je predugačka (najviše {{max}} bajtova; specijalni znakovi zauzimaju više od jednog).',
+  },
   userForm: {
     emailLabel: 'Email',
     emailPlaceholder: 'ime@primer.com',
@@ -1014,7 +1018,6 @@ const sr: Translation = {
     title: 'Resetovanje lozinke',
     newPasswordLabel: 'Nova lozinka',
     confirmPasswordLabel: 'Potvrdi lozinku',
-    errorTooShort: 'Lozinka mora imati najmanje {{minLength}} karaktera.',
     errorMismatch: 'Lozinke se ne poklapaju.',
     cancel: 'Otkaži',
     saving: 'Čuvanje…',
