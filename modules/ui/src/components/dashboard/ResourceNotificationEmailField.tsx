@@ -1,9 +1,11 @@
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAX_RESOURCE_NOTIFICATION_EMAIL_LENGTH } from '@fe/domain';
 import { useBusinessMembers } from '../../hooks/useBusinessMembers';
 import { useKnownResourceEmails } from '../../hooks/useResources';
+import { useUsersByIds, mapUsersById } from '../../hooks/useUsersByIds';
 import { mergeEmailSuggestions } from './mergeEmailSuggestions';
+import { resolveMemberEmails } from './resolveMemberEmails';
 import styles from './ResourceNotificationEmailField.module.css';
 
 interface Props {
@@ -33,12 +35,23 @@ export function ResourceNotificationEmailField({
   const { data: owners } = useBusinessMembers(businessId, 'OWNER');
   const { data: employees } = useBusinessMembers(businessId, 'EMPLOYEE');
 
+  const memberships = useMemo(
+    () => [...(owners ?? []), ...(employees ?? [])],
+    [owners, employees],
+  );
+  const memberUserIds = useMemo(
+    () => memberships.map((m) => m.userId).filter((id): id is string => id !== null),
+    [memberships],
+  );
+  const { data: users } = useUsersByIds(memberUserIds);
+  const usersById = useMemo(() => mapUsersById(users ?? []), [users]);
+
   // 1) other resources (most recent first), 2) members incl. invited without account.
   const otherResourceEmails = Object.entries(known)
     .filter(([id]) => id !== excludeResourceId)
     .map(([, email]) => email)
     .reverse();
-  const memberEmails = [...(owners ?? []), ...(employees ?? [])].map((m) => m.email);
+  const memberEmails = resolveMemberEmails(memberships, usersById);
   const suggestions = mergeEmailSuggestions(otherResourceEmails, memberEmails);
 
   return (

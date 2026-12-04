@@ -161,11 +161,6 @@ test.describe('Email za obaveštenja resursa', () => {
     const employee = await createActivatedUser({ email: uniqueEmail('zaposleni') });
     const ownerApi = await ApiClient.as(owner);
     try {
-      // Vlasnik biznisa kreiranog preko admin rute ne mora imati zapis u listi vlasnika,
-      // pa se saradnik-vlasnik dodaje eksplicitno.
-      const coOwner = await createActivatedUser({ email: uniqueEmail('vlasnik') });
-      const ownerAdded = await ownerApi.post(`/businesses/${business.id}/owners`, { data: { email: coOwner.email } });
-      await expectStatus(ownerAdded, 200, 'POST owners');
       const added = await ownerApi.post(`/businesses/${business.id}/employees`, { data: { email: employee.email } });
       await expectStatus(added, 200, 'POST employees');
       // Pozvani član koji još nema nalog takođe mora biti ponuđen.
@@ -195,7 +190,7 @@ test.describe('Email za obaveštenja resursa', () => {
 
       await expect
         .poll(suggestions, { message: 'predlozi: resursi (najskorije prvo), pa članovi' })
-        .toEqual([second, first, coOwner.email, employee.email, invited]);
+        .toEqual([second, first, owner.email, employee.email, invited]);
     } finally {
       await ownerApi.dispose();
     }

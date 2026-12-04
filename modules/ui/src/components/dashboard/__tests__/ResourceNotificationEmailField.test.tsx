@@ -17,13 +17,28 @@ vi.mock('../../../hooks/useBusinessMembers', () => ({
   useBusinessMembers: (_b: string, role: string) => ({
     data:
       role === 'OWNER'
-        ? [{ id: 'm1', businessId: 'b1', userId: 'u1', email: 'owner@x.rs', role }]
+        ? [{ id: 'm1', businessId: 'b1', userId: 'u1', email: null, role }]
         : [
             { id: 'm2', businessId: 'b1', userId: null, email: 'invited@x.rs', role },
-            { id: 'm3', businessId: 'b1', userId: 'u3', email: 'ANNA@x.rs', role },
+            { id: 'm3', businessId: 'b1', userId: 'u3', email: null, role },
           ],
   }),
 }));
+
+vi.mock('../../../hooks/useUsersByIds', async () => {
+  const actual = await vi.importActual<typeof import('../../../hooks/useUsersByIds')>(
+    '../../../hooks/useUsersByIds',
+  );
+  return {
+    ...actual,
+    useUsersByIds: () => ({
+      data: [
+        { id: 'u1', email: 'owner@x.rs' },
+        { id: 'u3', email: 'ANNA@x.rs' },
+      ],
+    }),
+  };
+});
 
 function Harness({ excludeResourceId }: { excludeResourceId?: string }) {
   const [value, setValue] = useState('');
