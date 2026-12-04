@@ -206,6 +206,7 @@ export {
   ReservationSlotTakenError,
   ReservationErrorCode,
   BusinessErrorCode,
+  BusinessOwnerRequiredError,
   ReservationCancellationErrorCode,
 } from './errors/ReservationError';
 export {

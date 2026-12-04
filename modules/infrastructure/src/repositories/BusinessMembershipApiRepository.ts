@@ -40,7 +40,7 @@ export class BusinessMembershipApiRepository implements BusinessMembershipReposi
   }
 
   async notifyMembership(command: NotifyBusinessMembershipCommand): Promise<void> {
-    // WARNING: 403 (BUSINESS_OWNER_REQUIRED) and 404 (BUSINESS_MEMBERSHIP_NOT_FOUND) stay ApiError with status — @domain has no matching error types — verify before merging
+    // 403 (BUSINESS_OWNER_REQUIRED) and 404 (BUSINESS_MEMBERSHIP_NOT_FOUND) stay ApiError with status; not mapped to domain errors here.
     await this.authClient.post('/users/notify-membership', {
       businessId: command.businessId,
       email: command.email,
