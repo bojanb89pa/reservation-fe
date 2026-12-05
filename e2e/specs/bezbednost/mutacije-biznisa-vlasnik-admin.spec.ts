@@ -74,6 +74,33 @@ async function userIdOf(adminApi: ApiClient, email: string): Promise<string> {
   return found.id;
 }
 
+interface MembershipDto {
+  userId: string;
+  email: string;
+}
+
+/** userId iz liste članova biznisa (read-model može da kasni, zato se čeka). */
+async function memberIdOf(
+  api: ApiClient,
+  businessId: string,
+  role: 'owners' | 'employees',
+  email: string,
+): Promise<string> {
+  let found: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const r = await api.get(`/businesses/${businessId}/${role}`);
+        if (!r.ok()) return false;
+        found = ((await r.json()) as MembershipDto[]).find((m) => m.email === email)?.userId;
+        return Boolean(found);
+      },
+      { message: `${email} nije viđen u listi ${role}` },
+    )
+    .toBe(true);
+  return found!;
+}
+
 interface Fixture {
   businessId: string;
   locationId: string;
@@ -143,8 +170,8 @@ async function createFixture(owner: Credentials, ownerId: string): Promise<Fixtu
       linkableServiceId,
       resourceId,
       ruleId,
-      employeeId: await userIdOf(adminApi, employee.email),
-      coOwnerId: await userIdOf(adminApi, coOwner.email),
+      employeeId: await memberIdOf(ownerApi, businessId, 'employees', employee.email),
+      coOwnerId: await memberIdOf(ownerApi, businessId, 'owners', coOwner.email),
     };
   } finally {
     await adminApi.dispose();
@@ -236,7 +263,7 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'PUT /businesses/{id}/image',
     external: true,
-    run: (api, f) => api.put(`/businesses/${f.businessId}/image`, { data: { imageUploadId: crypto.randomUUID() } }),
+    run: (api, f) => api.put(`/businesses/${f.businessId}/image`, { data: { uploadId: crypto.randomUUID() } }),
   },
   {
     name: 'DELETE /businesses/{id}/image',
