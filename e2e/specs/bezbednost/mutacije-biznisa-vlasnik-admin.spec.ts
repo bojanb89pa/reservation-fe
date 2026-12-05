@@ -10,6 +10,7 @@
 // prethodno otpremljen fajl) ne mogu da uspeju u CI-ju bez spoljnih servisa, pa se za
 // vlasnika i admina proverava samo da odgovor NIJE 403; za ostale je 403 egzaktno.
 
+import { deflateSync } from 'node:zlib';
 import type { APIResponse } from '@playwright/test';
 import { expect, test } from '../../fixtures/auth';
 import { ApiClient, adminCredentials, createActivatedUser, uniqueEmail, uniqueName } from '../../fixtures/api';
@@ -77,6 +78,56 @@ async function userIdOf(adminApi: ApiClient, email: string): Promise<string> {
 interface MembershipDto {
   userId: string;
   email: string;
+}
+
+function crc32(buf: Buffer): number {
+  let crc = 0xffffffff;
+  for (const byte of buf) {
+    crc ^= byte;
+    for (let i = 0; i < 8; i++) {
+      crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(body));
+  return Buffer.concat([length, body, crc]);
+}
+
+/** Validan PNG 8x8 (isti kao u verzionisan-url-slike.spec.ts). */
+function createPng(): Buffer {
+  const size = 8;
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(size * 3, 0x80)]);
+  const raw = Buffer.concat(Array.from({ length: size }, () => row));
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+/**
+ * Pozivalac otprema svoju sliku: BE prvo preuzima upload (nepoznat uploadId → 404),
+ * pa tek onda proverava prava, zato 403 traži pravi uploadId samog pozivaoca.
+ */
+async function uploadImage(api: ApiClient): Promise<string> {
+  const response = await api.post('/files', {
+    multipart: { type: 'business-image', file: { name: 'slika.png', mimeType: 'image/png', buffer: createPng() } },
+  });
+  expect(response.ok(), `POST /files: HTTP ${response.status()} ${await response.text()}`).toBe(true);
+  return ((await response.json()) as { uploadId: string }).uploadId;
 }
 
 /** userId iz liste članova biznisa (read-model može da kasni, zato se čeka). */
@@ -278,7 +329,7 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'PUT /businesses/{id}/image',
     external: true,
-    run: (api, f) => api.put(`/businesses/${f.businessId}/image`, { data: { uploadId: crypto.randomUUID() } }),
+    run: async (api, f) => api.put(`/businesses/${f.businessId}/image`, { data: { uploadId: await uploadImage(api) } }),
   },
   {
     name: 'DELETE /businesses/{id}/image',
