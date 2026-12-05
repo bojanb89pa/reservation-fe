@@ -130,6 +130,9 @@ const sr: Translation = {
     viewResources: 'Vidi resurse →',
     distance: '{{distanceKm}} km udaljenosti',
   },
+  businessOwnerRequired: {
+    message: 'Ovu izmenu može da izvrši samo vlasnik biznisa.',
+  },
   overlappingPending: {
     sectionTitle: 'Rezervacije na čekanju',
     label: 'Dozvoli preklapanje rezervacija na čekanju',
@@ -663,6 +666,7 @@ const sr: Translation = {
     changeUser: 'Promeni',
     remove: 'Ukloni',
     errorAdd: 'Greška pri dodavanju člana.',
+    errorRemove: 'Greška pri uklanjanju člana.',
     addForbidden: 'Nemate dozvolu da dodajete članove u ovom biznisu.',
     notifySuccess: 'Pozivnica poslata na {{email}}',
     OWNER: {
@@ -994,7 +998,8 @@ const sr: Translation = {
   },
   passwordPolicy: {
     tooShort: 'Lozinka mora imati najmanje {{min}} karaktera.',
-    tooLong: 'Lozinka je predugačka (najviše {{max}} bajtova; specijalni znakovi zauzimaju više od jednog).',
+    tooLong:
+      'Lozinka je predugačka (najviše {{max}} bajtova; specijalni znakovi zauzimaju više od jednog).',
   },
   userForm: {
     emailLabel: 'Email',

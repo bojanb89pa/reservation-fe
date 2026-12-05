@@ -9,13 +9,16 @@ import { LocationAssignmentsSection } from '../business-location/LocationAssignm
 import { ConfirmLocationBanner } from '../business-location/ConfirmLocationBanner';
 import { DEFAULT_TIMEZONE } from '../booking/businessToday';
 import { listTimezones } from './timezones';
+import { isOwnerRequiredError } from './ownerRequiredError';
 import styles from './LocationSection.module.css';
 
 interface Props {
   businessId: string;
+  /** Only an OWNER of the business or an ADMIN may create, confirm or edit locations. */
+  canManage: boolean;
 }
 
-export function LocationSection({ businessId }: Props) {
+export function LocationSection({ businessId, canManage }: Props) {
   const { t } = useTranslation();
   const { data: locations = [] } = useBusinessLocations(businessId);
   const { mutateAsync: createLocation, isPending, error } = useCreateBusinessLocation(businessId);
@@ -154,17 +157,21 @@ export function LocationSection({ businessId }: Props) {
                   : t('locationSection.manage')}
               </button>
             </div>
-            {!loc.ownerConfirmed && (
+            {canManage && !loc.ownerConfirmed && (
               <ConfirmLocationBanner businessId={businessId} locationId={loc.id} />
             )}
             {activeLocationId === loc.id && (
-              <LocationAssignmentsSection businessId={businessId} locationId={loc.id} />
+              <LocationAssignmentsSection
+                businessId={businessId}
+                locationId={loc.id}
+                canManage={canManage}
+              />
             )}
           </div>
         ))}
       </div>
 
-      {showForm ? (
+      {!canManage ? null : showForm ? (
         <div className={styles.addForm}>
           <div className={styles.addFormTitle}>{t('locationSection.addFormTitle')}</div>
           <form onSubmit={handleAdd}>
@@ -320,8 +327,12 @@ export function LocationSection({ businessId }: Props) {
             </div>
           </form>
           {error && (
-            <div className={styles.error}>
-              {error instanceof Error ? error.message : t('locationSection.errorAdd')}
+            <div className={styles.error} role="alert">
+              {isOwnerRequiredError(error)
+                ? t('businessOwnerRequired.message')
+                : error instanceof Error
+                  ? error.message
+                  : t('locationSection.errorAdd')}
             </div>
           )}
         </div>

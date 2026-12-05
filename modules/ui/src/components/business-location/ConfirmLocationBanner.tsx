@@ -4,6 +4,7 @@ import { usePlaceSearch } from '../../hooks/usePlaceSearch';
 import { usePlaceDetails } from '../../hooks/usePlaceDetails';
 import { useUpdateLocationFromPlace } from '../../hooks/useUpdateLocationFromPlace';
 import { useConfirmLocation } from '../../hooks/useConfirmLocation';
+import { isOwnerRequiredError } from '../dashboard/ownerRequiredError';
 import styles from './ConfirmLocationBanner.module.css';
 
 interface Props {
@@ -167,9 +168,11 @@ export function ConfirmLocationBanner({ businessId, locationId }: Props) {
           </div>
           {confirmError && (
             <div className={styles.error}>
-              {confirmError instanceof Error
-                ? confirmError.message
-                : t('confirmLocationBanner.errorConfirm')}
+              {isOwnerRequiredError(confirmError)
+                ? t('businessOwnerRequired.message')
+                : confirmError instanceof Error
+                  ? confirmError.message
+                  : t('confirmLocationBanner.errorConfirm')}
             </div>
           )}
         </div>
