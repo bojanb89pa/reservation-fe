@@ -10,15 +10,18 @@ import {
 import { useUsersByIds, mapUsersById } from '../../hooks/useUsersByIds';
 import { UserBadge } from '../UserBadge';
 import { UserAutocompleteInput } from './UserAutocompleteInput';
+import { isOwnerRequiredError } from './ownerRequiredError';
 import styles from './MemberSection.module.css';
 
 interface Props {
   businessId: string;
   role: BusinessMemberRole;
   title: string;
+  /** Only an OWNER of the business or an ADMIN may add or remove members. */
+  canManage: boolean;
 }
 
-export function MemberSection({ businessId, role, title }: Props) {
+export function MemberSection({ businessId, role, title, canManage }: Props) {
   const { t } = useTranslation();
   const { data: members = [] } = useBusinessMembers(businessId, role);
   const memberUserIds = useMemo(
@@ -32,10 +35,11 @@ export function MemberSection({ businessId, role, title }: Props) {
     isPending: adding,
     error: addError,
   } = useAddBusinessMember(businessId, role);
-  const { mutateAsync: removeMember, isPending: removing } = useRemoveBusinessMember(
-    businessId,
-    role,
-  );
+  const {
+    mutateAsync: removeMember,
+    isPending: removing,
+    error: removeError,
+  } = useRemoveBusinessMember(businessId, role);
   const { mutateAsync: notifyMembership } = useNotifyBusinessMembership();
 
   const [selectedUser, setSelectedUser] = useState<UserSummary | null>(null);
@@ -88,42 +92,50 @@ export function MemberSection({ businessId, role, title }: Props) {
               // dedicated pending-member treatment is designed.
               <span>{m.email}</span>
             )}
-            <button
-              className="btn btn-ghost btn-sm"
-              onClick={() => m.userId && removeMember(m.userId)}
-              disabled={removing || !m.userId}
-            >
-              {t('memberSection.remove')}
-            </button>
+            {canManage && (
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => m.userId && removeMember(m.userId).catch(() => {})}
+                disabled={removing || !m.userId}
+              >
+                {t('memberSection.remove')}
+              </button>
+            )}
           </div>
         ))}
       </div>
 
-      <form onSubmit={handleAdd} className={styles.addForm}>
-        <UserAutocompleteInput
-          key={inputKey}
-          onQueryChange={setTypedEmail}
-          selectedUser={selectedUser}
-          onSelect={setSelectedUser}
-          onClear={() => setSelectedUser(null)}
-          placeholder={t('memberSection.userSearchPlaceholder')}
-          disabled={adding}
-        />
-        <button
-          type="submit"
-          className="btn btn-secondary"
-          disabled={adding || (!selectedUser && !typedEmail.trim())}
-        >
-          {t(`memberSection.${role}.addButton`)}
-        </button>
-      </form>
-      {addError && (
+      {canManage && (
+        <form onSubmit={handleAdd} className={styles.addForm}>
+          <UserAutocompleteInput
+            key={inputKey}
+            onQueryChange={setTypedEmail}
+            selectedUser={selectedUser}
+            onSelect={setSelectedUser}
+            onClear={() => setSelectedUser(null)}
+            placeholder={t('memberSection.userSearchPlaceholder')}
+            disabled={adding}
+          />
+          <button
+            type="submit"
+            className="btn btn-secondary"
+            disabled={adding || (!selectedUser && !typedEmail.trim())}
+          >
+            {t(`memberSection.${role}.addButton`)}
+          </button>
+        </form>
+      )}
+      {canManage && (addError || removeError) && (
         <div role="alert" className={styles.error}>
-          {addError instanceof UnauthorizedError
-            ? t('memberSection.addForbidden')
-            : addError instanceof Error
-              ? addError.message
-              : t('memberSection.errorAdd')}
+          {isOwnerRequiredError(addError ?? removeError)
+            ? t('businessOwnerRequired.message')
+            : addError instanceof UnauthorizedError
+              ? t('memberSection.addForbidden')
+              : addError instanceof Error
+                ? addError.message
+                : addError
+                  ? t('memberSection.errorAdd')
+                  : t('memberSection.errorRemove')}
         </div>
       )}
       {notifiedEmail && (

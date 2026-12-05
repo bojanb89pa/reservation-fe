@@ -7,6 +7,7 @@ interface Props {
   rule: ResourceAvailabilityRule;
   onDelete: (ruleId: string) => void;
   isDeleting?: boolean;
+  canManage: boolean;
 }
 
 function timeToPercent(time: string): number {
@@ -14,7 +15,7 @@ function timeToPercent(time: string): number {
   return ((h * 60 + m) / (24 * 60)) * 100;
 }
 
-export function AvailabilityRuleRow({ rule, onDelete, isDeleting }: Props) {
+export function AvailabilityRuleRow({ rule, onDelete, isDeleting, canManage }: Props) {
   const { t } = useTranslation();
   const startPct = timeToPercent(rule.startTime);
   const endPct = timeToPercent(rule.endTime);
@@ -30,13 +31,15 @@ export function AvailabilityRuleRow({ rule, onDelete, isDeleting }: Props) {
         </div>
         <span className={styles.time}>{rule.endTime}</span>
       </div>
-      <button
-        className="btn btn-ghost btn-sm"
-        onClick={() => rule.id && onDelete(rule.id)}
-        disabled={isDeleting}
-      >
-        {t('categoryTree.delete')}
-      </button>
+      {canManage && (
+        <button
+          className="btn btn-ghost btn-sm"
+          onClick={() => rule.id && onDelete(rule.id)}
+          disabled={isDeleting}
+        >
+          {t('categoryTree.delete')}
+        </button>
+      )}
     </div>
   );
 }

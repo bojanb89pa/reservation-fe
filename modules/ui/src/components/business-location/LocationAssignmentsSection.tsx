@@ -12,14 +12,17 @@ import {
   useAddLocationService,
   useRemoveLocationService,
 } from '../../hooks/useLocationServices';
+import { isOwnerRequiredError } from '../dashboard/ownerRequiredError';
 import styles from './LocationAssignmentsSection.module.css';
 
 interface Props {
   businessId: string;
   locationId: string;
+  /** Only an OWNER of the business or an ADMIN may assign or remove resources and services. */
+  canManage: boolean;
 }
 
-export function LocationAssignmentsSection({ businessId, locationId }: Props) {
+export function LocationAssignmentsSection({ businessId, locationId, canManage }: Props) {
   const { t } = useTranslation();
 
   const { data: resourcesPage } = useResources(businessId);
@@ -59,6 +62,13 @@ export function LocationAssignmentsSection({ businessId, locationId }: Props) {
   );
   const availableServices = allServices.filter((s) => !assignedServiceIds.has(s.id));
 
+  const errorMessage = (err: unknown, fallback: string): string =>
+    isOwnerRequiredError(err)
+      ? t('businessOwnerRequired.message')
+      : err instanceof Error
+        ? err.message
+        : fallback;
+
   const handleAddResource = async () => {
     if (!selectedResourceId) return;
     setResourceError(null);
@@ -66,7 +76,7 @@ export function LocationAssignmentsSection({ businessId, locationId }: Props) {
       await addResource({ resourceId: selectedResourceId });
       setSelectedResourceId('');
     } catch (err) {
-      setResourceError(err instanceof Error ? err.message : t('locationAssignments.errorAdd'));
+      setResourceError(errorMessage(err, t('locationAssignments.errorAdd')));
     }
   };
 
@@ -75,7 +85,7 @@ export function LocationAssignmentsSection({ businessId, locationId }: Props) {
     try {
       await removeResource(resourceId);
     } catch (err) {
-      setResourceError(err instanceof Error ? err.message : t('locationAssignments.errorRemove'));
+      setResourceError(errorMessage(err, t('locationAssignments.errorRemove')));
     }
   };
 
@@ -86,7 +96,7 @@ export function LocationAssignmentsSection({ businessId, locationId }: Props) {
       await addService({ serviceId: selectedServiceId });
       setSelectedServiceId('');
     } catch (err) {
-      setServiceError(err instanceof Error ? err.message : t('locationAssignments.errorAdd'));
+      setServiceError(errorMessage(err, t('locationAssignments.errorAdd')));
     }
   };
 
@@ -95,7 +105,7 @@ export function LocationAssignmentsSection({ businessId, locationId }: Props) {
     try {
       await removeService(serviceId);
     } catch (err) {
-      setServiceError(err instanceof Error ? err.message : t('locationAssignments.errorRemove'));
+      setServiceError(errorMessage(err, t('locationAssignments.errorRemove')));
     }
   };
 
@@ -120,17 +130,19 @@ export function LocationAssignmentsSection({ businessId, locationId }: Props) {
                   <span className={styles.rowSub}>{t(`resourceType.${r.resource.type}`)}</span>
                 )}
               </div>
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => handleRemoveResource(r.resourceId)}
-                disabled={removingResource}
-              >
-                {t('locationAssignments.remove')}
-              </button>
+              {canManage && (
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => handleRemoveResource(r.resourceId)}
+                  disabled={removingResource}
+                >
+                  {t('locationAssignments.remove')}
+                </button>
+              )}
             </div>
           ))}
         </div>
-        {availableResources.length > 0 && (
+        {canManage && availableResources.length > 0 && (
           <div className={styles.addRow}>
             <select
               className="form-input"
@@ -180,17 +192,19 @@ export function LocationAssignmentsSection({ businessId, locationId }: Props) {
                   </span>
                 )}
               </div>
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => handleRemoveService(s.serviceId)}
-                disabled={removingService}
-              >
-                {t('locationAssignments.remove')}
-              </button>
+              {canManage && (
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => handleRemoveService(s.serviceId)}
+                  disabled={removingService}
+                >
+                  {t('locationAssignments.remove')}
+                </button>
+              )}
             </div>
           ))}
         </div>
-        {availableServices.length > 0 && (
+        {canManage && availableServices.length > 0 && (
           <div className={styles.addRow}>
             <select
               className="form-input"
