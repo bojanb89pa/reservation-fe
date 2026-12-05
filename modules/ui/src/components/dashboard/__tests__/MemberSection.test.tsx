@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { UnauthorizedError } from '@fe/domain';
+import { BusinessOwnerRequiredError, UnauthorizedError } from '@fe/domain';
 import { MemberSection } from '../MemberSection';
 import '../../../i18n';
 
@@ -34,7 +34,7 @@ vi.mock('../../../hooks/useUserSearch', () => ({
 function renderSection() {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemberSection businessId="b1" role="OWNER" title="Owners" />
+      <MemberSection businessId="b1" role="OWNER" title="Owners" canManage />
     </QueryClientProvider>,
   );
 }
@@ -65,6 +65,25 @@ describe('MemberSection', () => {
       businessId: 'b1',
       email: 'new@example.com',
     });
+  });
+
+  it('hides the add form and remove buttons when the user cannot manage the business', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemberSection businessId="b1" role="OWNER" title="Owners" canManage={false} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('heading', { name: 'Owners' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+ Add owner' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Search user by name or email')).not.toBeInTheDocument();
+  });
+
+  it('shows the owner-only message when adding is rejected with BusinessOwnerRequiredError', () => {
+    mocks.addError = new BusinessOwnerRequiredError();
+    renderSection();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Only the business owner can make this change.',
+    );
   });
 
   it('shows the localized no-permission message for a 403 instead of the invitation notice', () => {

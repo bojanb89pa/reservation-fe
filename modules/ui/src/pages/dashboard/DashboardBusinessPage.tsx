@@ -20,6 +20,8 @@ import { CancellationDeadlineSection } from '../../components/dashboard/Cancella
 import { ServiceSection } from '../../components/business-service/ServiceSection';
 import { ResourceEditForm } from '../../components/dashboard/ResourceEditForm';
 import { ResourceNotificationEmailField } from '../../components/dashboard/ResourceNotificationEmailField';
+import { isOwnerRequiredError } from '../../components/dashboard/ownerRequiredError';
+import { useCanManageBusiness } from '../../hooks/useBusinessMembers';
 import type { ResourceType, DayOfWeek } from '@fe/domain';
 import { DAYS_ORDERED, DAY_LABELS, ResourceErrorCode } from '@fe/domain';
 import styles from './DashboardBusinessPage.module.css';
@@ -37,6 +39,8 @@ export function DashboardBusinessPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation();
   const isAdmin = useIsAdmin();
+  // Mutations of the business and its parts: OWNER of this business or ADMIN (never EMPLOYEE).
+  const canManage = useCanManageBusiness(id);
   const {
     data: business,
     isLoading: bLoading,
@@ -85,9 +89,11 @@ export function DashboardBusinessPage() {
       const invalid =
         err instanceof Error && err.message.includes(ResourceErrorCode.NOTIFICATION_EMAIL_INVALID);
       setResourceError(
-        invalid
-          ? t('dashboardBusiness.notificationEmailInvalid')
-          : t('dashboardBusiness.resourceSaveError'),
+        isOwnerRequiredError(err)
+          ? t('businessOwnerRequired.message')
+          : invalid
+            ? t('dashboardBusiness.notificationEmailInvalid')
+            : t('dashboardBusiness.resourceSaveError'),
       );
     }
   };
@@ -163,13 +169,15 @@ export function DashboardBusinessPage() {
                   <span className={styles.reqName}>{r.name}</span>
                   <span className={styles.reqSub}>{r.type}</span>
                 </div>
-                <button
-                  className="btn btn-ghost btn-sm"
-                  aria-label={`${t('dashboardBusiness.editResource')} ${r.name}`}
-                  onClick={() => setEditingResourceId(r.id === editingResourceId ? null : r.id)}
-                >
-                  {t('dashboardBusiness.editResource')}
-                </button>
+                {canManage && (
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    aria-label={`${t('dashboardBusiness.editResource')} ${r.name}`}
+                    onClick={() => setEditingResourceId(r.id === editingResourceId ? null : r.id)}
+                  >
+                    {t('dashboardBusiness.editResource')}
+                  </button>
+                )}
                 <button
                   className={[
                     'btn btn-ghost btn-sm',
@@ -182,7 +190,7 @@ export function DashboardBusinessPage() {
                     : t('dashboardBusiness.availabilityRules')}
                 </button>
               </div>
-              {editingResourceId === r.id && (
+              {canManage && editingResourceId === r.id && (
                 <ResourceEditForm
                   businessId={id!}
                   resource={r}
@@ -193,44 +201,56 @@ export function DashboardBusinessPage() {
           ))}
         </div>
 
-        <form onSubmit={handleAddResource} className={styles.addForm}>
-          <select
-            className="form-input"
-            value={resourceType}
-            onChange={(e) => setResourceType(e.target.value as ResourceType)}
-          >
-            {RESOURCE_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {t(`resourceType.${type}`)}
-              </option>
-            ))}
-          </select>
-          <input
-            className="form-input"
-            placeholder={t('dashboardBusiness.resourceNamePlaceholder')}
-            value={resourceName}
-            onChange={(e) => setResourceName(e.target.value)}
-          />
-          <ResourceNotificationEmailField
-            businessId={id!}
-            value={resourceEmail}
-            onChange={setResourceEmail}
-            errorMessage={resourceError}
-          />
-          <button type="submit" className="btn btn-secondary" disabled={creatingResource}>
-            {t('dashboardBusiness.addResource')}
-          </button>
-        </form>
+        {canManage && (
+          <form onSubmit={handleAddResource} className={styles.addForm}>
+            <select
+              className="form-input"
+              value={resourceType}
+              onChange={(e) => setResourceType(e.target.value as ResourceType)}
+            >
+              {RESOURCE_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {t(`resourceType.${type}`)}
+                </option>
+              ))}
+            </select>
+            <input
+              className="form-input"
+              placeholder={t('dashboardBusiness.resourceNamePlaceholder')}
+              value={resourceName}
+              onChange={(e) => setResourceName(e.target.value)}
+            />
+            <ResourceNotificationEmailField
+              businessId={id!}
+              value={resourceEmail}
+              onChange={setResourceEmail}
+              errorMessage={resourceError}
+            />
+            <button type="submit" className="btn btn-secondary" disabled={creatingResource}>
+              {t('dashboardBusiness.addResource')}
+            </button>
+          </form>
+        )}
       </section>
 
-      <BusinessImageSection business={business} />
+      <BusinessImageSection business={business} canManage={canManage} />
       <OverlappingPendingSection business={business} />
       <CancellationDeadlineSection business={business} />
-      <BusinessCategorySection business={business} />
-      <ServiceSection businessId={id!} />
-      <LocationSection businessId={id!} />
-      <MemberSection businessId={id!} role="OWNER" title={t('dashboardBusiness.owners')} />
-      <MemberSection businessId={id!} role="EMPLOYEE" title={t('dashboardBusiness.employees')} />
+      <BusinessCategorySection business={business} canManage={canManage} />
+      <ServiceSection businessId={id!} canManage={canManage} />
+      <LocationSection businessId={id!} canManage={canManage} />
+      <MemberSection
+        businessId={id!}
+        role="OWNER"
+        title={t('dashboardBusiness.owners')}
+        canManage={canManage}
+      />
+      <MemberSection
+        businessId={id!}
+        role="EMPLOYEE"
+        title={t('dashboardBusiness.employees')}
+        canManage={canManage}
+      />
 
       {activeResourceId && (
         <section className={styles.section}>
@@ -257,43 +277,46 @@ export function DashboardBusinessPage() {
                 rule={rule}
                 onDelete={(ruleId) => deleteRule(ruleId)}
                 isDeleting={deletingRule}
+                canManage={canManage}
               />
             ))}
           </div>
 
-          <form onSubmit={handleAddRule} className={styles.addForm}>
-            <select
-              className="form-input"
-              value={ruleDay}
-              onChange={(e) => setRuleDay(e.target.value as DayOfWeek)}
-            >
-              {DAYS_ORDERED.map((d) => (
-                <option key={d} value={d}>
-                  {DAY_LABELS[d]}
-                </option>
-              ))}
-            </select>
-            <input
-              type="time"
-              className="form-input"
-              value={ruleStart}
-              onChange={(e) => setRuleStart(e.target.value)}
-            />
-            <span
-              style={{ alignSelf: 'center', color: 'var(--ink-500)', fontSize: 'var(--text-sm)' }}
-            >
-              {t('dashboardBusiness.to')}
-            </span>
-            <input
-              type="time"
-              className="form-input"
-              value={ruleEnd}
-              onChange={(e) => setRuleEnd(e.target.value)}
-            />
-            <button type="submit" className="btn btn-secondary" disabled={creatingRule}>
-              {t('dashboardBusiness.addRule')}
-            </button>
-          </form>
+          {canManage && (
+            <form onSubmit={handleAddRule} className={styles.addForm}>
+              <select
+                className="form-input"
+                value={ruleDay}
+                onChange={(e) => setRuleDay(e.target.value as DayOfWeek)}
+              >
+                {DAYS_ORDERED.map((d) => (
+                  <option key={d} value={d}>
+                    {DAY_LABELS[d]}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="time"
+                className="form-input"
+                value={ruleStart}
+                onChange={(e) => setRuleStart(e.target.value)}
+              />
+              <span
+                style={{ alignSelf: 'center', color: 'var(--ink-500)', fontSize: 'var(--text-sm)' }}
+              >
+                {t('dashboardBusiness.to')}
+              </span>
+              <input
+                type="time"
+                className="form-input"
+                value={ruleEnd}
+                onChange={(e) => setRuleEnd(e.target.value)}
+              />
+              <button type="submit" className="btn btn-secondary" disabled={creatingRule}>
+                {t('dashboardBusiness.addRule')}
+              </button>
+            </form>
+          )}
         </section>
       )}
     </div>

@@ -6,7 +6,7 @@ import {
   removeBusinessMemberUseCase,
   notifyBusinessMembershipUseCase,
 } from '../app/container';
-import { useCurrentUserId } from './useCurrentRoles';
+import { useCurrentUserId, useIsAdmin } from './useCurrentRoles';
 
 export const memberKeys = {
   byRole: (businessId: string, role: BusinessMemberRole) =>
@@ -83,4 +83,11 @@ export function useIsBusinessOwner(businessId: string | undefined): boolean {
 
   if (!currentUserId || !businessId) return false;
   return (owners ?? []).some((m) => m.userId === currentUserId);
+}
+
+/** Business mutations are allowed only for an OWNER of that business or an ADMIN (never EMPLOYEE). */
+export function useCanManageBusiness(businessId: string | undefined): boolean {
+  const isAdmin = useIsAdmin();
+  const isOwner = useIsBusinessOwner(businessId);
+  return isAdmin || isOwner;
 }

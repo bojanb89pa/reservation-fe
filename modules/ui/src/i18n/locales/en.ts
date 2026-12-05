@@ -128,6 +128,9 @@ const en = {
     viewResources: 'View resources →',
     distance: '{{distanceKm}} km away',
   },
+  businessOwnerRequired: {
+    message: 'Only the business owner can make this change.',
+  },
   overlappingPending: {
     sectionTitle: 'Pending reservations',
     label: 'Allow overlapping pending reservations',
@@ -661,6 +664,7 @@ const en = {
     changeUser: 'Change',
     remove: 'Remove',
     errorAdd: 'Failed to add member.',
+    errorRemove: 'Failed to remove member.',
     addForbidden: 'You do not have permission to add members to this business.',
     notifySuccess: 'Invitation sent to {{email}}',
     OWNER: {
@@ -993,7 +997,8 @@ const en = {
   },
   passwordPolicy: {
     tooShort: 'Password must be at least {{min}} characters.',
-    tooLong: 'Password is too long (maximum {{max}} bytes; special characters count as more than one).',
+    tooLong:
+      'Password is too long (maximum {{max}} bytes; special characters count as more than one).',
   },
   userForm: {
     emailLabel: 'Email',
