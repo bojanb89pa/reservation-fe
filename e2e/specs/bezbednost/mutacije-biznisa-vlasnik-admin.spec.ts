@@ -155,6 +155,14 @@ async function createFixture(owner: Credentials, ownerId: string): Promise<Fixtu
       200,
       'priprema zaposlenog',
     );
+    // Zaposleni se upisuje kao pending (userId = null, uparen po email-u); pravi userId se
+    // upisuje tek kad zaposleni pozove GET /businesses/me.
+    const employeeApi = await ApiClient.as(employee);
+    try {
+      await expectStatus(await employeeApi.get('/businesses/me'), 200, 'razrešavanje pending članstva zaposlenog');
+    } finally {
+      await employeeApi.dispose();
+    }
     const coOwner = await createActivatedUser({ email: uniqueEmail('prava-savlasnik') });
     await expectStatus(
       await adminApi.post(`/businesses/${businessId}/owners`, { data: { email: coOwner.email } }),
