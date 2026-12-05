@@ -23,15 +23,21 @@ export class ReservationSlotTakenError extends DomainError {
 }
 
 export enum BusinessErrorCode {
-  /** BE message key for a 403 when a non-owner changes owner-only settings (was 409 before BE#433). */
+  /**
+   * BE message key for a 403 when the caller is neither an OWNER of the business nor
+   * an ADMIN (EMPLOYEE included). Was 409 before BE#433; since BE#459 it is returned by
+   * every resource-service mutation of a business or its parts (resources,
+   * availability rules, locations, location resources/services, place, confirm,
+   * services, category, image, removing employees/owners).
+   */
   OWNER_REQUIRED = 'error.business.owner_required',
   /** BE message key for a 422 when the deadline is outside 1..43200 minutes. */
   CANCELLATION_MIN_NOTICE_INVALID = 'error.business.cancellation_min_notice_invalid',
 }
 
 /**
- * A non-owner called an owner-only business route (HTTP 403,
- * `code: error.business.owner_required`).
+ * A caller who is neither OWNER of the business nor ADMIN called an owner-only
+ * business route or mutation (HTTP 403, `code: error.business.owner_required`).
  */
 export class BusinessOwnerRequiredError extends DomainError {
   constructor(message: string = BusinessErrorCode.OWNER_REQUIRED) {

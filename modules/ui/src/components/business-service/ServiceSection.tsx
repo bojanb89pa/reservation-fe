@@ -10,6 +10,7 @@ import {
 import { ServiceForm } from './ServiceForm';
 import type { ServiceFormValues } from './ServiceForm';
 import { DeleteServiceDialog } from './DeleteServiceDialog';
+import { isOwnerRequiredError } from '../dashboard/ownerRequiredError';
 import styles from './ServiceSection.module.css';
 
 type Mode =
@@ -20,9 +21,11 @@ type Mode =
 
 interface Props {
   businessId: string;
+  /** Only an OWNER of the business or an ADMIN may mutate services. */
+  canManage: boolean;
 }
 
-export function ServiceSection({ businessId }: Props) {
+export function ServiceSection({ businessId, canManage }: Props) {
   const { t } = useTranslation();
   const { data: services = [] } = useBusinessServices(businessId);
   const { mutateAsync: create, isPending: creating } = useCreateBusinessService(businessId);
@@ -67,7 +70,13 @@ export function ServiceSection({ businessId }: Props) {
       }
       reset();
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : t('serviceSection.errorSave'));
+      setFormError(
+        isOwnerRequiredError(err)
+          ? t('businessOwnerRequired.message')
+          : err instanceof Error
+            ? err.message
+            : t('serviceSection.errorSave'),
+      );
     }
   };
 
@@ -78,7 +87,13 @@ export function ServiceSection({ businessId }: Props) {
       await remove(mode.service.id);
       reset();
     } catch (err: unknown) {
-      setDeleteError(err instanceof Error ? err.message : t('serviceSection.errorDelete'));
+      setDeleteError(
+        isOwnerRequiredError(err)
+          ? t('businessOwnerRequired.message')
+          : err instanceof Error
+            ? err.message
+            : t('serviceSection.errorDelete'),
+      );
     }
   };
 
@@ -90,7 +105,7 @@ export function ServiceSection({ businessId }: Props) {
           <span className={styles.sectionMeta}>
             {t('serviceSection.total', { count: services.length })}
           </span>
-          {mode.type === 'idle' && (
+          {canManage && mode.type === 'idle' && (
             <button
               className="btn btn-secondary btn-sm"
               onClick={() => setMode({ type: 'create' })}
@@ -101,7 +116,7 @@ export function ServiceSection({ businessId }: Props) {
         </div>
       </div>
 
-      {(mode.type === 'create' || mode.type === 'edit') && (
+      {canManage && (mode.type === 'create' || mode.type === 'edit') && (
         <div className={styles.formWrap}>
           <h3 className={styles.formTitle}>
             {mode.type === 'create'
@@ -126,31 +141,33 @@ export function ServiceSection({ businessId }: Props) {
           <div key={s.id} className={styles.row} data-testid="service-row">
             <span className={styles.name}>{s.name}</span>
             <span className={styles.duration}>{formatDuration(s)}</span>
-            <div className={styles.rowActions}>
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => {
-                  setFormError(null);
-                  setMode({ type: 'edit', service: s });
-                }}
-              >
-                {t('serviceSection.edit')}
-              </button>
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => {
-                  setDeleteError(null);
-                  setMode({ type: 'delete', service: s });
-                }}
-              >
-                {t('serviceSection.delete')}
-              </button>
-            </div>
+            {canManage && (
+              <div className={styles.rowActions}>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setFormError(null);
+                    setMode({ type: 'edit', service: s });
+                  }}
+                >
+                  {t('serviceSection.edit')}
+                </button>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setMode({ type: 'delete', service: s });
+                  }}
+                >
+                  {t('serviceSection.delete')}
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>
 
-      {mode.type === 'delete' && (
+      {canManage && mode.type === 'delete' && (
         <DeleteServiceDialog
           service={mode.service}
           onConfirm={handleDelete}

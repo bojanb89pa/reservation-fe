@@ -4,6 +4,7 @@ import { ResourceErrorCode } from '@fe/domain';
 import type { Resource } from '@fe/domain';
 import { useUpdateResource } from '../../hooks/useResources';
 import { ResourceNotificationEmailField } from './ResourceNotificationEmailField';
+import { isOwnerRequiredError } from './ownerRequiredError';
 
 interface Props {
   businessId: string;
@@ -32,9 +33,11 @@ export function ResourceEditForm({ businessId, resource, onDone }: Props) {
       const invalid =
         err instanceof Error && err.message.includes(ResourceErrorCode.NOTIFICATION_EMAIL_INVALID);
       setError(
-        invalid
-          ? t('dashboardBusiness.notificationEmailInvalid')
-          : t('dashboardBusiness.resourceSaveError'),
+        isOwnerRequiredError(err)
+          ? t('businessOwnerRequired.message')
+          : invalid
+            ? t('dashboardBusiness.notificationEmailInvalid')
+            : t('dashboardBusiness.resourceSaveError'),
       );
     }
   };

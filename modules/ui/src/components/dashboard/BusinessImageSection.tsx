@@ -6,19 +6,26 @@ import { BusinessImagePicker } from '../business/BusinessImagePicker';
 import { useUploadFile } from '../../hooks/useFileUpload';
 import { useSetBusinessImage, useRemoveBusinessImage } from '../../hooks/useBusinesses';
 import { useBusinessImageMessages } from '../../hooks/useBusinessImageMessages';
+import { isOwnerRequiredError } from './ownerRequiredError';
 import styles from './BusinessImageSection.module.css';
 
 interface Props {
   business: Business;
+  /** Only an OWNER of the business or an ADMIN may set or remove the image. */
+  canManage: boolean;
 }
 
 /**
  * Replacing an image is the same two-phase flow as creating a business:
  * park the file first, then claim the returned `uploadId` with a JSON request.
  */
-export function BusinessImageSection({ business }: Props) {
+export function BusinessImageSection({ business, canManage }: Props) {
   const { t } = useTranslation();
   const { uploadErrorMessage } = useBusinessImageMessages();
+  const imageError = (err: unknown): string =>
+    isOwnerRequiredError(err)
+      ? t('businessOwnerRequired.message')
+      : (uploadErrorMessage(err) ?? t('businessImage.errorGeneric'));
   const businessId = business.id ?? '';
 
   const { mutateAsync: uploadFile, isPending: uploading } = useUploadFile();
@@ -39,7 +46,7 @@ export function BusinessImageSection({ business }: Props) {
       await setImage(pendingUpload.uploadId);
       setFile(null);
     } catch (err: unknown) {
-      setError(uploadErrorMessage(err) ?? t('businessImage.errorGeneric'));
+      setError(imageError(err));
     }
   };
 
@@ -48,7 +55,7 @@ export function BusinessImageSection({ business }: Props) {
     try {
       await removeImage();
     } catch (err: unknown) {
-      setError(uploadErrorMessage(err) ?? t('businessImage.errorGeneric'));
+      setError(imageError(err));
     }
   };
 
@@ -71,31 +78,37 @@ export function BusinessImageSection({ business }: Props) {
           />
         </div>
 
-        <form onSubmit={handleReplace} className={styles.form}>
-          <BusinessImagePicker file={file} onChange={setFile} disabled={isBusy} />
-          <div className={styles.actions}>
-            <button type="submit" className="btn btn-secondary" disabled={isBusy || !file}>
-              {uploading || saving
-                ? t('businessImage.saving')
-                : business.imageUrl
-                  ? t('businessImage.replace')
-                  : t('businessImage.upload')}
-            </button>
-            {business.imageUrl && (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={handleRemove}
-                disabled={isBusy}
-              >
-                {removing ? t('businessImage.removing') : t('businessImage.remove')}
+        {canManage && (
+          <form onSubmit={handleReplace} className={styles.form}>
+            <BusinessImagePicker file={file} onChange={setFile} disabled={isBusy} />
+            <div className={styles.actions}>
+              <button type="submit" className="btn btn-secondary" disabled={isBusy || !file}>
+                {uploading || saving
+                  ? t('businessImage.saving')
+                  : business.imageUrl
+                    ? t('businessImage.replace')
+                    : t('businessImage.upload')}
               </button>
-            )}
-          </div>
-        </form>
+              {business.imageUrl && (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={handleRemove}
+                  disabled={isBusy}
+                >
+                  {removing ? t('businessImage.removing') : t('businessImage.remove')}
+                </button>
+              )}
+            </div>
+          </form>
+        )}
       </div>
 
-      {error && <div className={styles.error}>{error}</div>}
+      {canManage && error && (
+        <div className={styles.error} role="alert">
+          {error}
+        </div>
+      )}
     </section>
   );
 }

@@ -89,7 +89,6 @@ function memberSection(page: Page, title: 'Owners' | 'Employees') {
 }
 
 const SEARCH_PLACEHOLDER = 'Search user by name or email';
-const FORBIDDEN_MESSAGE = 'You do not have permission to add members to this business.';
 
 test.describe('Dodavanje člana bez prava vraća 403', () => {
   test.describe.configure({ timeout: 120_000 });
@@ -170,10 +169,11 @@ test.describe('Dodavanje člana bez prava vraća 403', () => {
     });
   }
 
-  test('UI: zaposleni vidi poruku o nedostatku prava umesto „Invitation sent“', async ({ page, loginAs }) => {
+  // Od epica #168 FE zaposlenom ne prikazuje formu za dodavanje člana (403 za zaposlenog
+  // pokrivaju API testovi iznad); lista članova ostaje vidljiva.
+  test('UI: zaposleni vidi vlasnike, ali ne i formu za dodavanje vlasnika', async ({ page, loginAs }) => {
     const { owner, business } = await createOwnedBusiness();
     const employee = await createActivatedUser({ email: uniqueEmail('ui-bez-prava-zaposleni') });
-    const candidate = await createActivatedUser({ email: uniqueEmail('ui-bez-prava-kandidat') });
 
     const ownerApi = await ApiClient.as(owner);
     try {
@@ -184,15 +184,15 @@ test.describe('Dodavanje člana bez prava vraća 403', () => {
       );
 
       await loginAs(employee);
+      const ownersLoaded = page.waitForResponse(
+        (r) => r.url().includes(`/businesses/${business.id}/owners`) && r.request().method() === 'GET' && r.ok(),
+      );
       await page.goto(`/dashboard/businesses/${business.id}`);
+      await ownersLoaded;
       const section = memberSection(page, 'Owners');
-      await section.getByRole('textbox', { name: SEARCH_PLACEHOLDER }).fill(candidate.email);
-      await section.getByRole('button', { name: '+ Add owner' }).click();
-
-      await expect(section.getByRole('alert')).toHaveText(FORBIDDEN_MESSAGE);
-      await expect(section.getByText(/Invitation sent to/)).toHaveCount(0);
-
-      expect(await listEmails(ownerApi, business.id, 'owners')).not.toContain(candidate.email);
+      await expect(section).toBeVisible();
+      await expect(section.getByRole('textbox', { name: SEARCH_PLACEHOLDER })).toHaveCount(0);
+      await expect(section.getByRole('button', { name: '+ Add owner' })).toHaveCount(0);
     } finally {
       await ownerApi.dispose();
     }

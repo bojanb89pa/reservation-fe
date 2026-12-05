@@ -109,7 +109,7 @@ describe('normalizeAxiosError START_IN_PAST', () => {
 describe('normalizeAxiosError adding a business member', () => {
   const body = {
     message: 'Only an owner of the business can perform this action',
-    code: 'BUSINESS_OWNER_REQUIRED',
+    code: 'error.business.owner_required',
   };
 
   it.each(['/businesses/b1/owners', '/businesses/b1/employees'])(
@@ -119,11 +119,60 @@ describe('normalizeAxiosError adding a business member', () => {
     },
   );
 
-  it('keeps 409 (already a member) and other methods as ApiError', () => {
+  it('keeps 409 (already a member) as ApiError', () => {
     const conflict = normalizeAxiosError(make('post', '/businesses/b1/owners', 409, body));
     expect(conflict).toBeInstanceOf(ApiError);
-    const remove = normalizeAxiosError(make('delete', '/businesses/b1/owners/u1', 403, body));
-    expect(remove).toBeInstanceOf(ApiError);
+  });
+
+  it.each(['/businesses/b1/owners/u1', '/businesses/b1/employees/u1'])(
+    'maps owner_required 403 on DELETE %s to BusinessOwnerRequiredError',
+    (url) => {
+      const result = normalizeAxiosError(make('delete', url, 403, body));
+      expect(result).toBeInstanceOf(BusinessOwnerRequiredError);
+      expect(result.message).toBe(body.message);
+    },
+  );
+});
+
+describe('normalizeAxiosError owner_required on business mutations', () => {
+  const body = { message: 'Samo vlasnik ili admin', code: 'error.business.owner_required' };
+
+  it.each([
+    ['post', '/businesses/b1/resources'],
+    ['post', '/resources/r1/availability-rules'],
+    ['delete', '/resources/r1/availability-rules/a1'],
+    ['post', '/businesses/b1/locations'],
+    ['post', '/businesses/b1/locations/l1/resources'],
+    ['delete', '/businesses/b1/locations/l1/resources/r1'],
+    ['post', '/businesses/b1/locations/l1/services'],
+    ['delete', '/businesses/b1/locations/l1/services/s1'],
+    ['put', '/businesses/b1/locations/l1/place'],
+    ['post', '/businesses/b1/locations/l1/confirm'],
+    ['post', '/businesses/b1/services'],
+    ['put', '/businesses/b1/services/s1'],
+    ['delete', '/businesses/b1/services/s1'],
+    ['put', '/businesses/b1/category'],
+    ['put', '/businesses/b1/image'],
+    ['delete', '/businesses/b1/image'],
+  ])('maps 403 on %s %s to BusinessOwnerRequiredError keeping the BE message', (method, url) => {
+    const result = normalizeAxiosError(make(method, url, 403, body));
+    expect(result).toBeInstanceOf(BusinessOwnerRequiredError);
+    expect((result as BusinessOwnerRequiredError).code).toBe(BusinessErrorCode.OWNER_REQUIRED);
+    expect(result.message).toBe(body.message);
+  });
+
+  it('keeps 403 without a code as ApiError (business-categories need ADMIN)', () => {
+    for (const [method, url] of [
+      ['post', '/business-categories'],
+      ['put', '/business-categories/c1'],
+      ['delete', '/business-categories/c1'],
+      ['put', '/business-categories/c1/translations/sr'],
+      ['patch', '/business-categories/c1/appearance'],
+    ]) {
+      const result = normalizeAxiosError(make(method, url, 403, { message: 'Forbidden' }));
+      expect(result).toBeInstanceOf(ApiError);
+      expect((result as ApiError).status).toBe(403);
+    }
   });
 });
 

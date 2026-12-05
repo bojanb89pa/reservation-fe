@@ -3,13 +3,16 @@ import { useTranslation } from 'react-i18next';
 import type { Business } from '@fe/domain';
 import { useBusinessCategories } from '../../hooks/useBusinessCategories';
 import { useSetBusinessCategory } from '../../hooks/useBusinesses';
+import { isOwnerRequiredError } from './ownerRequiredError';
 import styles from './BusinessCategorySection.module.css';
 
 interface Props {
   business: Business;
+  /** Only an OWNER of the business or an ADMIN may change the category. */
+  canManage: boolean;
 }
 
-export function BusinessCategorySection({ business }: Props) {
+export function BusinessCategorySection({ business, canManage }: Props) {
   const { t } = useTranslation();
   const { data: categories = [] } = useBusinessCategories();
   const { mutateAsync: setCategory, isPending, error } = useSetBusinessCategory(business.id!);
@@ -35,27 +38,34 @@ export function BusinessCategorySection({ business }: Props) {
         <span className={styles.sectionMeta}>{currentName}</span>
       </div>
 
-      <form onSubmit={handleSave} className={styles.form}>
-        <select
-          className="form-input"
-          value={selectedId ?? ''}
-          onChange={(e) => setSelectedId(e.target.value || null)}
-        >
-          <option value="">{t('businessCategory.othersOption')}</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <button type="submit" className="btn btn-secondary" disabled={isPending || !isDirty}>
-          {t('businessCategory.save')}
-        </button>
-      </form>
+      {canManage && (
+        <form onSubmit={handleSave} className={styles.form}>
+          <select
+            className="form-input"
+            aria-label={t('businessCategory.title')}
+            value={selectedId ?? ''}
+            onChange={(e) => setSelectedId(e.target.value || null)}
+          >
+            <option value="">{t('businessCategory.othersOption')}</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className="btn btn-secondary" disabled={isPending || !isDirty}>
+            {t('businessCategory.save')}
+          </button>
+        </form>
+      )}
 
-      {error && (
-        <div className={styles.error}>
-          {error instanceof Error ? error.message : t('businessCategory.errorUpdate')}
+      {canManage && error && (
+        <div className={styles.error} role="alert">
+          {isOwnerRequiredError(error)
+            ? t('businessOwnerRequired.message')
+            : error instanceof Error
+              ? error.message
+              : t('businessCategory.errorUpdate')}
         </div>
       )}
     </section>
