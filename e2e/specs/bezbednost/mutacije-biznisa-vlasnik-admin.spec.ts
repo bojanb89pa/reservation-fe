@@ -169,6 +169,13 @@ async function createFixture(owner: Credentials, ownerId: string): Promise<Fixtu
       200,
       'priprema drugog vlasnika',
     );
+    // Isto kao kod zaposlenog: vlasničko članstvo je pending dok drugi vlasnik ne pozove /businesses/me.
+    const coOwnerApi = await ApiClient.as(coOwner);
+    try {
+      await expectStatus(await coOwnerApi.get('/businesses/me'), 200, 'razrešavanje pending članstva drugog vlasnika');
+    } finally {
+      await coOwnerApi.dispose();
+    }
 
     return {
       businessId,
