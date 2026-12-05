@@ -75,8 +75,6 @@ const CLIENT_APPLICATION_RESERVATION_PATH = /\/client-applications\/reservations
 /** `POST /client-applications/reservations/{id}/cancel` — partner cancels a reservation. */
 const CLIENT_APPLICATION_RESERVATION_CANCEL_PATH =
   /\/client-applications\/reservations\/[^/]+\/cancel\/?$/;
-/** `PATCH /businesses/{id}/overlapping-pending-reservations` — owner-only setting. */
-const OVERLAPPING_PENDING_PATH = /\/businesses\/[^/]+\/overlapping-pending-reservations\/?$/;
 /** `PUT|DELETE /businesses/{id}/cancellation-deadline` — owner-only cancellation deadline. */
 const CANCELLATION_DEADLINE_PATH = /\/businesses\/[^/]+\/cancellation-deadline\/?$/;
 /** `GET /admin/client-applications/{id}` — partner detail (resource-service). */
@@ -211,12 +209,6 @@ function isResourceWriteRequest(config: InternalAxiosRequestConfig | undefined):
   );
 }
 
-function isOverlappingPendingRequest(config: InternalAxiosRequestConfig | undefined): boolean {
-  const path = (config?.url ?? '').split('?')[0];
-  const method = (config?.method ?? '').toUpperCase();
-  return method === 'PATCH' && OVERLAPPING_PENDING_PATH.test(path);
-}
-
 function isCancellationDeadlineRequest(config: InternalAxiosRequestConfig | undefined): boolean {
   const path = (config?.url ?? '').split('?')[0];
   const method = (config?.method ?? '').toUpperCase();
@@ -235,10 +227,7 @@ function toCancellationDeadlineError(
   status: number,
   message: string,
   body: ApiErrorBody | undefined,
-): BusinessOwnerRequiredError | UnprocessableEntityError | null {
-  if (status === 403 && body?.code === BusinessErrorCode.OWNER_REQUIRED) {
-    return new BusinessOwnerRequiredError(message);
-  }
+): UnprocessableEntityError | null {
   if (status === 422 && body?.code === BusinessErrorCode.CANCELLATION_MIN_NOTICE_INVALID) {
     return toUnprocessableWithCode(message, body);
   }
@@ -363,6 +352,17 @@ export function normalizeAxiosError(
     return new DomainError(message, body.code);
   }
 
+  // The member section shows its own "no permission" message for UnauthorizedError.
+  if (status === 403 && isBusinessMemberAddRequest(error.config)) {
+    return new UnauthorizedError();
+  }
+
+  // Every business mutation answers 403 owner_required to a caller that is neither OWNER nor ADMIN.
+  // Runs before the file-route mapping so PUT|DELETE /businesses/{id}/image is not turned into a FileUploadError.
+  if (status === 403 && body?.code === BusinessErrorCode.OWNER_REQUIRED) {
+    return new BusinessOwnerRequiredError(message);
+  }
+
   if (isFileRelatedRequest(error.config)) {
     const reason = FILE_UPLOAD_REASON_BY_STATUS[status];
     if (reason) return new FileUploadError(reason);
@@ -375,11 +375,6 @@ export function normalizeAxiosError(
 
   const contactMessageError = toContactMessageError(error.config, status, message, body);
   if (contactMessageError) return contactMessageError;
-
-  // The member section shows its own "no permission" message for UnauthorizedError.
-  if (status === 403 && isBusinessMemberAddRequest(error.config)) {
-    return new UnauthorizedError();
-  }
 
   // Must run before the generic reservation-cancel mapping, whose path regex also matches the widget cancel route.
   const widgetError = toWidgetError(error.config, status, message, body);
@@ -436,14 +431,6 @@ export function normalizeAxiosError(
     isSlotTakenReservationRequest(error.config)
   ) {
     return new ReservationSlotTakenError(message);
-  }
-
-  if (
-    status === 403 &&
-    body?.code === BusinessErrorCode.OWNER_REQUIRED &&
-    isOverlappingPendingRequest(error.config)
-  ) {
-    return new BusinessOwnerRequiredError(message);
   }
 
   return new ApiError(message, status, body);
