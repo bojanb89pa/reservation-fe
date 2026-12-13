@@ -15,6 +15,7 @@ const usage: MailUsage = {
   totalSent: 56,
   dailyLimit: 500,
   reservedCritical: 50,
+  reservedClientNotification: 100,
   remaining: 394,
   quotaExhaustedUntil: null,
 };
