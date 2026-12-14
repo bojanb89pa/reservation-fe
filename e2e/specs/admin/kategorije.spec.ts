@@ -84,8 +84,9 @@ test.describe('E2E-017 admin kategorije', () => {
       await expect(row.getByText(symbol)).toHaveCSS('color', colorRgb);
 
       // Početna na srpskom: novi prevod, simbol i boja.
-      await page.evaluate(() => localStorage.setItem('lang', 'sr'));
+      // Jezik se menja prekidačem (upisuje se i u profil admina), jer FE posle prijave primenjuje jezik iz profila.
       await page.goto('/');
+      await page.getByRole('button', { name: 'SR', exact: true }).click();
       const srCard = page.getByRole('button', { name: new RegExp(escapeRegex(newSrName)) });
       await expect(srCard).toBeVisible();
       await expect(srCard.getByText(symbol)).toHaveCSS('color', colorRgb);
@@ -94,8 +95,7 @@ test.describe('E2E-017 admin kategorije', () => {
       ).toHaveCount(0);
 
       // Početna na engleskom: engleski naziv je ostao isti.
-      await page.evaluate(() => localStorage.setItem('lang', 'en'));
-      await page.goto('/');
+      await page.getByRole('button', { name: 'EN', exact: true }).click();
       await expect(
         page.getByRole('button', { name: new RegExp(escapeRegex(enName)) }),
       ).toBeVisible();
@@ -128,6 +128,14 @@ test.describe('E2E-017 admin kategorije', () => {
       // Ako test padne pre brisanja kroz UI, kategorija ne sme da ostane u bazi.
       if (categoryId && !deletedInUi) {
         await adminApi.delete(`/business-categories/${categoryId}`);
+      }
+      // Bootstrap admin je deljen nalog: ostali admin specovi očekuju engleski UI.
+      const me = await adminApi.auth.get('users/me');
+      if (me.ok()) {
+        const profile = (await me.json()) as { firstName: string; lastName: string };
+        await adminApi.auth.patch('users/me', {
+          data: { firstName: profile.firstName, lastName: profile.lastName, language: 'en' },
+        });
       }
       await adminApi.dispose();
     }
