@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import type { User, UserStatus } from '@fe/domain';
+import type { User, UserLanguage, UserStatus } from '@fe/domain';
 import {
   useAdminUsersSearch,
   useCreateAdminUser,
@@ -108,6 +108,7 @@ export function DashboardUsersPage() {
     firstName: string;
     lastName: string;
     roles: User['roles'];
+    language?: UserLanguage;
   }) => {
     setFormError(null);
     try {
@@ -117,6 +118,7 @@ export function DashboardUsersPage() {
         firstName: values.firstName,
         lastName: values.lastName,
         roles: values.roles,
+        language: values.language,
       });
       reset();
     } catch (err: unknown) {

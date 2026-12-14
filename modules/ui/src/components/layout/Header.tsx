@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import type { UserLanguage } from '@fe/domain';
 import { useAuth } from '../../hooks/useAuth';
 import { useHasActiveBusiness } from '../../hooks/useBusinesses';
+import { useChangeLanguage, useSyncProfileLanguage } from '../../hooks/useUserLanguage';
 import styles from './Header.module.css';
 
-const LANGS = ['en', 'sr'] as const;
+const LANGS = ['en', 'sr'] as const satisfies readonly UserLanguage[];
 
 const BUSINESS_PATHS = ['/business-onboarding'];
 
@@ -77,10 +79,8 @@ export function Header() {
       : '/business-onboarding'
     : '/register';
 
-  const switchLang = (lang: string) => {
-    i18n.changeLanguage(lang);
-    localStorage.setItem('lang', lang);
-  };
+  useSyncProfileLanguage();
+  const { changeLanguage: switchLang } = useChangeLanguage();
 
   const closeMenu = () => setMenuOpen(false);
 

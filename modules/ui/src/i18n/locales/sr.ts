@@ -196,6 +196,12 @@ const sr: Translation = {
   userBadge: {
     unknown: 'Nepoznat korisnik',
   },
+  language: {
+    label: 'Jezik',
+    sectionTitle: 'Jezik',
+    errorUnsupported: 'Ovaj jezik nije podržan.',
+    errorGeneric: 'Jezik nije sačuvan. Pokušaj ponovo.',
+  },
   profileName: {
     sectionTitle: 'Vaše ime',
     firstName: 'Ime',
