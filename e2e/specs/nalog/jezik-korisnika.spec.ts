@@ -4,7 +4,7 @@
 
 import type { Page } from '@playwright/test';
 import { expect, loginInBrowser, test } from '../../fixtures/auth';
-import { activateRegisteredUser, ApiClient, createActivatedUser, uniqueEmail, uniqueName } from '../../fixtures/api';
+import { activateRegisteredUser, ApiClient, createActivatedUser, uniqueEmail } from '../../fixtures/api';
 import { waitForEmail } from '../../fixtures/mailpit';
 import { env } from '../../env';
 
@@ -12,8 +12,15 @@ interface MeBody {
   language: string | null;
 }
 
-async function fetchLanguage(api: ApiClient): Promise<string | null> {
-  const response = await api.auth.get('users/me');
+/**
+ * Čita jezik iz profila. Auth-service nema GET /users/me, pa se koristi PATCH /users/me
+ * bez `language` (izostavljen jezik = ne menja se) sa istim imenom; odgovor je profil.
+ */
+async function fetchLanguage(
+  api: ApiClient,
+  names: { firstName: string; lastName: string } = { firstName: 'E2E', lastName: 'Korisnik' },
+): Promise<string | null> {
+  const response = await api.auth.patch('users/me', { data: names });
   expect(response.status()).toBe(200);
   return ((await response.json()) as MeBody).language;
 }
@@ -23,10 +30,12 @@ function visibleText(message: { HTML: string; Text: string }): string {
   return `${message.Text}\n${message.HTML.replace(/<[^>]+>/g, ' ')}`.replace(/https?:\/\/\S+/g, ' ');
 }
 
+const REGISTERED_NAMES = { firstName: 'Jezik', lastName: 'Test' };
+
 async function registerInBrowser(page: Page, email: string, language: 'sr' | 'en'): Promise<void> {
   await page.goto('/register');
-  await page.getByLabel('First name').fill(uniqueName('Jezik'));
-  await page.getByLabel('Last name').fill('Test');
+  await page.getByLabel('First name').fill(REGISTERED_NAMES.firstName);
+  await page.getByLabel('Last name').fill(REGISTERED_NAMES.lastName);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(env.userPassword);
   await page.getByLabel('Language').selectOption(language);
@@ -52,7 +61,7 @@ test.describe('jezik korisnika', () => {
     await activateRegisteredUser(email);
     const api = await ApiClient.as({ email, password: env.userPassword });
     try {
-      expect(await fetchLanguage(api)).toBe('sr');
+      expect(await fetchLanguage(api, REGISTERED_NAMES)).toBe('sr');
     } finally {
       await api.dispose();
     }
@@ -73,7 +82,7 @@ test.describe('jezik korisnika', () => {
     await activateRegisteredUser(email);
     const api = await ApiClient.as({ email, password: env.userPassword });
     try {
-      expect(await fetchLanguage(api)).toBe('en');
+      expect(await fetchLanguage(api, REGISTERED_NAMES)).toBe('en');
     } finally {
       await api.dispose();
     }
