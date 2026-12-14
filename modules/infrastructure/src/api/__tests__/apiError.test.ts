@@ -9,6 +9,7 @@ import {
   ReservationSlotTakenError,
   UnauthorizedError,
   UnprocessableEntityError,
+  UserErrorCode,
 } from '@fe/domain';
 import { ApiError, normalizeAxiosError, type ApiErrorBody } from '../apiError';
 
@@ -76,6 +77,20 @@ describe('normalizeAxiosError password policy codes', () => {
   it('keeps 400 without a code as before on the register route', () => {
     const result = normalizeAxiosError(make('post', '/users/register', 400, { message: 'empty' }));
     expect(result).toBeInstanceOf(ApiError);
+  });
+});
+
+describe('normalizeAxiosError language_unsupported', () => {
+  it.each([
+    ['patch', '/users/me'],
+    ['post', '/users/register'],
+    ['post', '/users/admin/accounts'],
+  ])('maps 400 on %s %s to an error carrying the code', (method, url) => {
+    const result = normalizeAxiosError(
+      make(method, url, 400, { message: 'bad', code: UserErrorCode.LANGUAGE_UNSUPPORTED }),
+    );
+    expect(result).toBeInstanceOf(DomainError);
+    expect((result as DomainError).code).toBe(UserErrorCode.LANGUAGE_UNSUPPORTED);
   });
 });
 

@@ -2,6 +2,7 @@ import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import {
   DomainError,
   PasswordErrorCode,
+  UserErrorCode,
   FileUploadError,
   FileUploadErrorCode,
   NotFoundError,
@@ -349,6 +350,12 @@ export function normalizeAxiosError(
   // Password policy 400 (register, admin create, admin reset): ValidationError has a fixed
   // code, so a plain DomainError carries the BE code and the caller branches on `error.code`.
   if (status === 400 && isPasswordErrorCode(body?.code)) {
+    return new DomainError(message, body.code);
+  }
+
+  // Unsupported language 400 (register, admin create, PATCH /users/me): same treatment as the
+  // password codes, so the UI branches on `error.code`.
+  if (status === 400 && body?.code === UserErrorCode.LANGUAGE_UNSUPPORTED) {
     return new DomainError(message, body.code);
   }
 
