@@ -23,6 +23,8 @@ export class UserApiRepository implements UserRepository {
     const response = await this.client.patch<User>('/users/me', {
       firstName: command.firstName,
       lastName: command.lastName,
+      // omitted language means "do not change"; never send undefined
+      ...(command.language != null && { language: command.language }),
     });
     return response.data;
   }
