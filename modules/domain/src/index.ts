@@ -116,6 +116,16 @@ export {
   validatePassword,
 } from './entities/PasswordPolicy';
 export { PasswordErrorCode } from './errors/PasswordError';
+export { UserErrorCode } from './errors/UserError';
+export type { UserLanguage } from './entities/UserLanguage';
+export {
+  SUPPORTED_USER_LANGUAGES,
+  DEFAULT_USER_LANGUAGE,
+  isUserLanguage,
+  matchUserLanguage,
+  toUserLanguage,
+  resolvePreferredUserLanguage,
+} from './entities/UserLanguage';
 export type { UserSummary } from './entities/UserSummary';
 export type {
   ClientApplication,

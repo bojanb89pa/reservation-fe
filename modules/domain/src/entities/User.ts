@@ -16,6 +16,12 @@ export interface User {
   status: UserStatus;
   /** Relative path such as "/auth/users/<id>/profile-picture", or null when there is no image. */
   profilePictureUrl: string | null;
+  /**
+   * BCP 47 language code chosen by the user (e.g. "sr", "en"); null = not set (BE then uses `en`).
+   * The BE always returns it; optional here per the arch decision on ticket #618 so existing
+   * literals keep compiling. Narrow with `toUserLanguage` before using it as a UI language.
+   */
+  language?: string | null;
 }
 
 export interface UserRegistration {
@@ -23,16 +29,27 @@ export interface UserRegistration {
   password: string;
   firstName: string;
   lastName: string;
+  /**
+   * Language for the account and the activation email. Omitted/null → BE falls back to
+   * `Accept-Language` (first supported by `q`), then `en`. Unsupported → 400
+   * `UserErrorCode.LANGUAGE_UNSUPPORTED`.
+   */
+  language?: string | null;
 }
 
 export interface SetProfilePictureCommand {
   uploadId: string;
 }
 
-/** Self-service name change (PATCH /auth/users/me). Both fields are required and must not be blank. */
+/**
+ * Self-service profile change (PATCH /auth/users/me). Both name fields are required and must not
+ * be blank, so a language-only change resends the current names.
+ */
 export interface UpdateOwnProfileCommand {
   firstName: string;
   lastName: string;
+  /** Omitted/null = language is not changed. Unsupported → 400 `UserErrorCode.LANGUAGE_UNSUPPORTED`. */
+  language?: string | null;
 }
 
 export interface AdminCreateUserCommand {
@@ -41,6 +58,8 @@ export interface AdminCreateUserCommand {
   firstName: string;
   lastName: string;
   roles: Role[];
+  /** Omitted/null leaves the account without a language. Unsupported → 400 `UserErrorCode.LANGUAGE_UNSUPPORTED`. */
+  language?: string | null;
 }
 
 export interface AdminUpdateUserCommand {
