@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useCurrentUser } from '../hooks/useProfilePicture';
 import { ErrorState } from '../components/ErrorState';
 import { AiAssistantsSection } from '../components/account/AiAssistantsSection';
+import { LanguageSection } from '../components/account/LanguageSection';
 import { ProfileNameSection } from '../components/account/ProfileNameSection';
 import { ProfilePictureSection } from '../components/account/ProfilePictureSection';
 import styles from './AccountPage.module.css';
@@ -39,6 +40,7 @@ export function AccountPage() {
       {!isLoading && !isError && user && (
         <>
           <ProfileNameSection user={user} />
+          <LanguageSection />
           <ProfilePictureSection user={user} />
           <AiAssistantsSection />
         </>

@@ -194,6 +194,12 @@ const en = {
   userBadge: {
     unknown: 'Unknown user',
   },
+  language: {
+    label: 'Language',
+    sectionTitle: 'Language',
+    errorUnsupported: 'This language is not supported.',
+    errorGeneric: 'The language could not be saved. Please try again.',
+  },
   profileName: {
     sectionTitle: 'Your name',
     firstName: 'First name',
