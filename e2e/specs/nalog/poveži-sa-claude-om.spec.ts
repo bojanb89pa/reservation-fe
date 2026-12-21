@@ -10,7 +10,24 @@
 // skine (u CI stack-u nedostupan), pa se saglasnost ne može napraviti kroz API
 // bez upisa u bazu. Ista ograda je u mcp-server-autorizacija.spec.ts.
 
+import { ApiClient, type Credentials } from '../../fixtures/api';
 import { expect, test } from '../../fixtures/auth';
+
+/**
+ * Posle prijave UI uzima jezik iz profila (epic 167), pa `localStorage` ne bira jezik.
+ * Jezik se upisuje u profil pre prijave; PATCH /users/me traži i imena.
+ */
+async function setProfileLanguage(user: Credentials, language: 'sr' | 'en'): Promise<void> {
+  const api = await ApiClient.as(user);
+  try {
+    const response = await api.auth.patch('users/me', {
+      data: { firstName: 'E2E', lastName: 'Korisnik', language },
+    });
+    expect(response.status()).toBe(200);
+  } finally {
+    await api.dispose();
+  }
+}
 
 const PAGE_PATH = '/account/ai-assistants';
 
@@ -53,8 +70,8 @@ test.describe('Poveži sa Claude-om', () => {
   for (const lang of ['sr', 'en'] as const) {
     test(`stranica prikazuje URL, uputstvo i praznu listu (${lang})`, async ({ page, user, loginAs }) => {
       const t = TEXTS[lang];
+      await setProfileLanguage(user, lang);
       await loginAs(user);
-      await page.evaluate((l) => localStorage.setItem('lang', l), lang);
       await page.goto(PAGE_PATH);
 
       await expect(page.getByRole('heading', { name: t.title, level: 1 })).toBeVisible();
@@ -78,8 +95,8 @@ test.describe('Poveži sa Claude-om', () => {
   }
 
   test('dugme „Kopiraj URL“ kopira URL konektora u clipboard', async ({ page, user, loginAs }) => {
+    await setProfileLanguage(user, 'sr');
     await loginAs(user);
-    await page.evaluate(() => localStorage.setItem('lang', 'sr'));
     await page.goto(PAGE_PATH);
 
     const shown = await page.getByLabel(TEXTS.sr.urlLabel).inputValue();
@@ -99,8 +116,8 @@ test.describe('Poveži sa Claude-om', () => {
         en: { title: 'AI assistants', cta: 'Connect with Claude' },
       } as const;
       const t = sections[lang];
+      await setProfileLanguage(user, lang);
       await loginAs(user);
-      await page.evaluate((l) => localStorage.setItem('lang', l), lang);
       await page.goto('/account');
 
       const section = page.getByRole('region', { name: t.title });
@@ -119,8 +136,8 @@ test.describe('Poveži sa Claude-om', () => {
     user,
     loginAs,
   }) => {
+    await setProfileLanguage(user, 'sr');
     await loginAs(user);
-    await page.evaluate(() => localStorage.setItem('lang', 'sr'));
     await page.goto(PAGE_PATH);
 
     const docs = page.getByRole('link', { name: TEXTS.sr.docs });
