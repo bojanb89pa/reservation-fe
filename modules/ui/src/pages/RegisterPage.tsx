@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation, Trans } from 'react-i18next';
+import type { UserLanguage } from '@fe/domain';
 import { registerUseCase, env } from '../app/container';
+import { LanguageSelect } from '../components/LanguageSelect';
+import { initialLanguage } from '../i18n/languages';
+import { useLanguageMessages } from '../hooks/useLanguageMessages';
 import { usePasswordMessages } from '../hooks/usePasswordMessages';
 import styles from './AuthPage.module.css';
 
@@ -9,10 +13,17 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function RegisterPage() {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const languageMessage = useLanguageMessages();
   const { validate, messageForError } = usePasswordMessages();
   const [searchParams] = useSearchParams();
-  const [form, setForm] = useState(() => {
+  const [form, setForm] = useState<{
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    language: UserLanguage;
+  }>(() => {
     // Invitation emails link to /register?email=<email>; prefill only a valid address.
     const inviteEmail = searchParams.get('email') ?? '';
     return {
@@ -20,6 +31,7 @@ export function RegisterPage() {
       lastName: '',
       email: EMAIL_PATTERN.test(inviteEmail) ? inviteEmail : '',
       password: '',
+      language: initialLanguage(),
     };
   });
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +40,11 @@ export function RegisterPage() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+
+  const handleLanguageChange = (language: UserLanguage) => {
+    setForm((f) => ({ ...f, language }));
+    void i18n.changeLanguage(language);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +61,7 @@ export function RegisterPage() {
     } catch (err: unknown) {
       setError(
         messageForError(err) ??
+          languageMessage(err) ??
           (err instanceof Error ? err.message : t('auth.registrationFailed')),
       );
     } finally {
@@ -137,6 +155,11 @@ export function RegisterPage() {
               onChange={handleChange}
             />
           </div>
+          <LanguageSelect
+            id="register-language"
+            value={form.language}
+            onChange={handleLanguageChange}
+          />
           <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
             {loading ? t('auth.creatingAccount') : t('auth.createAccount')}
           </button>

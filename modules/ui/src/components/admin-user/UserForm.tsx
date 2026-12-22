@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { User, Role } from '@fe/domain';
+import { toUserLanguage } from '@fe/domain';
+import type { User, Role, UserLanguage } from '@fe/domain';
+import { LanguageSelect } from '../LanguageSelect';
 import { usePasswordMessages } from '../../hooks/usePasswordMessages';
 import styles from './UserForm.module.css';
 
@@ -12,6 +14,7 @@ export interface UserFormValues {
   firstName: string;
   lastName: string;
   roles: Role[];
+  language?: UserLanguage;
 }
 
 interface Props {
@@ -23,7 +26,7 @@ interface Props {
 }
 
 export function UserForm({ initial, onSave, onCancel, isPending, error }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isEdit = !!initial;
 
   const [email, setEmail] = useState(initial?.email ?? '');
@@ -31,6 +34,7 @@ export function UserForm({ initial, onSave, onCancel, isPending, error }: Props)
   const [firstName, setFirstName] = useState(initial?.firstName ?? '');
   const [lastName, setLastName] = useState(initial?.lastName ?? '');
   const [roles, setRoles] = useState<Role[]>(initial?.roles ?? []);
+  const [language, setLanguage] = useState<UserLanguage>(() => toUserLanguage(i18n.language));
   const [rolesTouched, setRolesTouched] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const { validate } = usePasswordMessages();
@@ -67,6 +71,7 @@ export function UserForm({ initial, onSave, onCancel, isPending, error }: Props)
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       roles,
+      language: isEdit ? undefined : language,
     });
   };
 
@@ -128,6 +133,10 @@ export function UserForm({ initial, onSave, onCancel, isPending, error }: Props)
           required
         />
       </div>
+
+      {!isEdit && (
+        <LanguageSelect id="user-form-language" value={language} onChange={setLanguage} />
+      )}
 
       <div className="form-field">
         <label className="form-label">{t('userForm.rolesLabel')}</label>
