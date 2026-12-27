@@ -6,7 +6,9 @@ import {
   useApproveReservation,
   useRejectReservation,
   useCancelReservation,
+  useDownloadReservationCalendar,
 } from '../../hooks/useReservations';
+import { calendarErrorKey } from '../../hooks/reservationCalendarFile';
 import { useIsBusinessMember } from '../../hooks/useBusinessMembers';
 import { useCurrentUserId } from '../../hooks/useCurrentRoles';
 import { ReservationOriginBadge } from './ReservationOriginBadge';
@@ -54,11 +56,19 @@ export function ReservationListItem({ reservation, showUserId, showActions, user
   const { mutate: reject, isPending: rejecting, error: rejectError } = useRejectReservation();
   const { mutate: cancel, isPending: cancelling, error: cancelError } = useCancelReservation();
 
+  const {
+    mutate: downloadCalendar,
+    isPending: downloading,
+    error: downloadError,
+  } = useDownloadReservationCalendar();
+
   const canManage = useIsBusinessMember(reservation.business?.id);
   const currentUserId = useCurrentUserId();
   const isOwnReservation = !!reservation.userId && reservation.userId === currentUserId;
   const isPending = reservation.status === 'PENDING_APPROVAL';
   const isCancellable = CANCELLABLE_STATUSES.has(reservation.status);
+  const canAddToCalendar =
+    isOwnReservation && reservation.status === 'CONFIRMED' && !!reservation.id;
   const busy = approving || rejecting || cancelling;
   const error = approveError ?? rejectError ?? cancelError;
 
@@ -130,9 +140,25 @@ export function ReservationListItem({ reservation, showUserId, showActions, user
 
       {isOwnReservation && isCancellable && (
         <div className={styles.actions}>
+          {canAddToCalendar && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => downloadCalendar(reservation.id!)}
+              disabled={downloading}
+            >
+              {downloading ? t('calendar.adding') : t('calendar.add')}
+            </button>
+          )}
           <button className="btn btn-ghost" onClick={handleCancel} disabled={busy}>
             {cancelling ? t('reservationCard.cancelling') : t('reservationCard.cancel')}
           </button>
+        </div>
+      )}
+
+      {canAddToCalendar && downloadError && (
+        <div className={styles.error} role="alert">
+          {t(calendarErrorKey(downloadError))}
         </div>
       )}
 

@@ -782,6 +782,13 @@ const en = {
     errorDeadlinePassed:
       'This reservation can no longer be cancelled: the cancellation deadline has passed.',
   },
+  calendar: {
+    add: 'Add to calendar',
+    adding: 'Downloading…',
+    errorNotAvailable: 'The calendar is not available for the current reservation status.',
+    errorGeneric: 'Could not download the calendar. Please try again.',
+    errorSignInRequired: 'Sign in on the partner website to download the calendar.',
+  },
   reservationStatus: {
     PENDING_APPROVAL: 'Pending approval',
     CONFIRMED: 'Confirmed',
