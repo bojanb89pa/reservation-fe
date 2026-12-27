@@ -65,6 +65,7 @@ export { GetReservationUseCaseImpl } from './use-cases/reservation/GetReservatio
 export { ApproveReservationUseCaseImpl } from './use-cases/reservation/ApproveReservationUseCaseImpl';
 export { RejectReservationUseCaseImpl } from './use-cases/reservation/RejectReservationUseCaseImpl';
 export { CancelReservationUseCaseImpl } from './use-cases/reservation/CancelReservationUseCaseImpl';
+export { DownloadReservationCalendarUseCaseImpl } from './use-cases/reservation/DownloadReservationCalendarUseCaseImpl';
 
 export { CreateResourceUseCaseImpl } from './use-cases/resource/CreateResourceUseCaseImpl';
 export { UpdateResourceUseCaseImpl } from './use-cases/resource/UpdateResourceUseCaseImpl';
@@ -114,6 +115,7 @@ export { GetWidgetConfigUseCaseImpl } from './use-cases/widget/GetWidgetConfigUs
 export { ExchangeIdentityTokenUseCaseImpl } from './use-cases/widget/ExchangeIdentityTokenUseCaseImpl';
 export { CreateClientApplicationReservationUseCaseImpl } from './use-cases/widget/CreateClientApplicationReservationUseCaseImpl';
 export { CancelClientApplicationReservationUseCaseImpl } from './use-cases/widget/CancelClientApplicationReservationUseCaseImpl';
+export { DownloadPartnerReservationCalendarUseCaseImpl } from './use-cases/widget/DownloadPartnerReservationCalendarUseCaseImpl';
 export {
   resolveWidgetAvailability,
   mapReservationErrorToUnavailableReason,
