@@ -1,5 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { NotFoundError, TokenExchangeError, TokenExchangeErrorCode, UnprocessableEntityError } from '@fe/domain';
+import {
+  NotFoundError,
+  ReservationCalendarNotAvailableError,
+  TokenExchangeError,
+  TokenExchangeErrorCode,
+  UnprocessableEntityError,
+} from '@fe/domain';
 import type {
   ClientApplicationIntegrationRepository,
   ClientApplicationReservation,
@@ -16,6 +22,7 @@ import { GetWidgetConfigUseCaseImpl } from '../widget/GetWidgetConfigUseCaseImpl
 import { ExchangeIdentityTokenUseCaseImpl } from '../widget/ExchangeIdentityTokenUseCaseImpl';
 import { CreateClientApplicationReservationUseCaseImpl } from '../widget/CreateClientApplicationReservationUseCaseImpl';
 import { CancelClientApplicationReservationUseCaseImpl } from '../widget/CancelClientApplicationReservationUseCaseImpl';
+import { DownloadPartnerReservationCalendarUseCaseImpl } from '../widget/DownloadPartnerReservationCalendarUseCaseImpl';
 import {
   mapReservationErrorToUnavailableReason,
   resolveWidgetAvailability,
@@ -30,7 +37,12 @@ const widgetConfig: ClientApplicationWidgetConfig = {
 };
 
 function widgetRepo(): ClientApplicationWidgetRepository {
-  return { getWidgetConfig: vi.fn(), createReservation: vi.fn(), cancelReservation: vi.fn() };
+  return {
+    getWidgetConfig: vi.fn(),
+    createReservation: vi.fn(),
+    cancelReservation: vi.fn(),
+    downloadPartnerReservationCalendar: vi.fn(),
+  };
 }
 function integrationRepo(): ClientApplicationIntegrationRepository {
   return { getIntegration: vi.fn(), updateIntegration: vi.fn(), getPublicIntegration: vi.fn() };
@@ -149,6 +161,29 @@ describe('CancelClientApplicationReservationUseCaseImpl', () => {
     repo.cancelReservation = vi.fn().mockRejectedValue(error);
 
     await expect(new CancelClientApplicationReservationUseCaseImpl(repo).execute('tok', 'res-1')).rejects.toBe(error);
+  });
+});
+
+describe('DownloadPartnerReservationCalendarUseCaseImpl', () => {
+  it('delegates token, reservation id and locale to the repository and returns the blob', async () => {
+    const blob = new Blob(['BEGIN:VCALENDAR'], { type: 'text/calendar' });
+    const repo = widgetRepo();
+    repo.downloadPartnerReservationCalendar = vi.fn().mockResolvedValue(blob);
+
+    const result = await new DownloadPartnerReservationCalendarUseCaseImpl(repo).execute('tok', 'res-1', 'en');
+
+    expect(result).toBe(blob);
+    expect(repo.downloadPartnerReservationCalendar).toHaveBeenCalledWith('tok', 'res-1', 'en');
+  });
+
+  it('propagates ReservationCalendarNotAvailableError', async () => {
+    const error = new ReservationCalendarNotAvailableError('Nema kalendara');
+    const repo = widgetRepo();
+    repo.downloadPartnerReservationCalendar = vi.fn().mockRejectedValue(error);
+
+    await expect(
+      new DownloadPartnerReservationCalendarUseCaseImpl(repo).execute('tok', 'res-1', 'sr'),
+    ).rejects.toBe(error);
   });
 });
 
