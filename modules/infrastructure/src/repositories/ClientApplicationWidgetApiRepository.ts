@@ -4,6 +4,7 @@ import type {
   ClientApplicationWidgetConfig,
   ClientApplicationWidgetRepository,
   CreateClientApplicationReservationCommand,
+  WidgetLocale,
 } from '@fe/domain';
 
 export class ClientApplicationWidgetApiRepository implements ClientApplicationWidgetRepository {
@@ -43,6 +44,21 @@ export class ClientApplicationWidgetApiRepository implements ClientApplicationWi
       `/client-applications/reservations/${reservationId}/cancel`,
       undefined,
       { headers: { Authorization: `Bearer ${partnerAccessToken}` } },
+    );
+    return response.data;
+  }
+
+  async downloadPartnerReservationCalendar(
+    partnerAccessToken: string,
+    reservationId: string,
+    locale: WidgetLocale,
+  ): Promise<Blob> {
+    const response = await this.client.get<Blob>(
+      `/client-applications/reservations/${reservationId}/calendar.ics`,
+      {
+        responseType: 'blob',
+        headers: { Authorization: `Bearer ${partnerAccessToken}`, 'Accept-Language': locale },
+      },
     );
     return response.data;
   }

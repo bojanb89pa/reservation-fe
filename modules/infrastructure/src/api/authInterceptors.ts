@@ -5,7 +5,7 @@ import { env } from '../config/environment';
 import { AuthApiRepository } from '../repositories/AuthApiRepository';
 import { setLoginCookiesBeforeAuthRedirect } from '../auth/loginCookies';
 import { authAxiosClient } from './authAxiosClient';
-import { ApiError, normalizeAxiosError, type ApiErrorBody } from './apiError';
+import { ApiError, normalizeAxiosError, readBlobErrorBody, type ApiErrorBody } from './apiError';
 import { emitSessionExpired, emitSessionRefreshed } from './authEvents';
 import { tokenStorage } from './tokenStorage';
 
@@ -120,6 +120,7 @@ function attachResponseInterceptor(client: AxiosInstance): void {
   client.interceptors.response.use(
     (response) => response,
     async (error: AxiosError<ApiErrorBody>) => {
+      await readBlobErrorBody(error);
       const normalized = normalizeAxiosError(error);
       const config = error.config;
 

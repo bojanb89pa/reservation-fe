@@ -24,6 +24,17 @@ function setup(data: unknown) {
   return { client, repo };
 }
 
+describe('ReservationApiRepository calendar download', () => {
+  it('gets the .ics as a blob and returns it unchanged', async () => {
+    const blob = new Blob(['BEGIN:VCALENDAR'], { type: 'text/calendar' });
+    const { client, repo } = setup(blob);
+    await expect(repo.downloadReservationCalendar('r1')).resolves.toBe(blob);
+    expect(client.get).toHaveBeenCalledWith('/reservations/r1/calendar.ics', {
+      responseType: 'blob',
+    });
+  });
+});
+
 describe('ReservationApiRepository origin mapping', () => {
   it('getAll maps origin and originClient on every item', async () => {
     const { repo } = setup([

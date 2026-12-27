@@ -64,4 +64,11 @@ export class ReservationApiRepository implements ReservationRepository {
     );
     return toReservation(response.data);
   }
+
+  async downloadReservationCalendar(reservationId: string): Promise<Blob> {
+    const response = await this.client.get<Blob>(`/reservations/${reservationId}/calendar.ics`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  }
 }

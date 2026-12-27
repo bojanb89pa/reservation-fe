@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { AxiosError } from 'axios';
 import { env } from '../config/environment';
-import { normalizeAxiosError, type ApiErrorBody } from './apiError';
+import { normalizeAxiosError, readBlobErrorBody, type ApiErrorBody } from './apiError';
 
 /**
  * resource-service client WITHOUT the Reserva user auth interceptors: no stored token, no
@@ -15,5 +15,8 @@ export const publicResourceAxiosClient = axios.create({
 
 publicResourceAxiosClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<ApiErrorBody>) => Promise.reject(normalizeAxiosError(error)),
+  async (error: AxiosError<ApiErrorBody>) => {
+    await readBlobErrorBody(error);
+    return Promise.reject(normalizeAxiosError(error));
+  },
 );
