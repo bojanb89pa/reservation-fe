@@ -12,8 +12,16 @@
 // - Ponašanje browsera kad se iframe ugradi sa origin-a van `frame-ancestors` liste: proverena
 //   je sama CSP vrednost zaglavlja.
 
-import { request } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { request, type Page } from '@playwright/test';
 import { expect, test } from '../fixtures/auth';
+import {
+  approveReservation,
+  calendarFileName,
+  makeEmployee,
+  partnerCalendarPath,
+  withoutDtstamp,
+} from '../fixtures/calendar';
 import {
   exchangeIdToken,
   partnerApi,
@@ -146,6 +154,7 @@ test.describe('epic:75 widget: prikaz, gost i rezervacija sa ID tokenom', () => 
       expect(created.endTime).toBe(setup.bookable.endTime);
       expect(created.locationName).toBe(setup.bookable.location.name);
       expect(created.status).toBe('PENDING_APPROVAL');
+      await expect(widget.getByRole('button', { name: 'Add to calendar' })).toHaveCount(0);
       expect(JSON.stringify(created)).not.toContain(email);
       expect(await hostState(page, (w) => w.__unavailable.length)).toBe(0);
 
@@ -541,6 +550,93 @@ test.describe('epic:75 widget: provera origin-a poruka', () => {
       expect(await iframe.evaluate((el) => (el as HTMLElement).style.height)).not.toBe('5000px');
       await expect(widget.getByTestId('widget-sign-in-pending')).toContainText(SIGN_IN_NOTICE_EN);
       expect(await hostState(page, (w) => w.__created.length)).toBe(0);
+    } finally {
+      await tearDownWidgetPartner(setup);
+    }
+  });
+});
+
+// BE partnersku rezervaciju pravi kao PENDING_APPROVAL, a ekran potvrde se posle toga ne
+// osvežava. Da bi se proverilo dugme za potvrđenu rezervaciju, pravi odgovor na kreiranje se
+// presreće i menja mu se samo `status`; preuzimanje ide na pravu rutu sa pravim partnerskim tokenom.
+async function answerCreateAsConfirmed(page: Page, beforeAnswer: (reservationId: string) => Promise<void>) {
+  await page.route(
+    (url) => url.pathname.endsWith('/client-applications/reservations'),
+    async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const response = await route.fetch();
+      const reservation = (await response.json()) as PartnerReservationDto;
+      await beforeAnswer(reservation.id);
+      await route.fulfill({ response, json: { ...reservation, status: 'CONFIRMED' } });
+    },
+  );
+}
+
+test.describe('epic:156 widget: „Add to calendar“ na potvrdi', () => {
+  test('potvrđena rezervacija: dugme iz sandbox iframe-a preuzima .ics', async ({ page }) => {
+    const setup = await setUpWidgetPartner();
+    try {
+      await makeEmployee(setup.adminApi, setup.ownerApi, setup.bookable.business.id, setup.owner);
+      let reservationId = '';
+      await answerCreateAsConfirmed(page, async (id) => {
+        reservationId = id;
+        await approveReservation(setup.ownerApi, setup.bookable.resourceId, id);
+      });
+      const subject = uniqueSubject();
+      await openHostPage(page, {
+        clientId: setup.partner.id,
+        locationId: setup.locationId,
+        idToken: signOidcIdToken({ aud: setup.audience, sub: subject }),
+      });
+      const widget = widgetIframe(page);
+      await selectServiceAndResource(widget);
+      await selectSlot(widget, setup.bookable);
+      await widget.getByRole('button', { name: 'Confirm reservation' }).click();
+      await expect(widget.getByTestId('widget-reservation-created')).toBeVisible();
+
+      const downloading = page.waitForEvent('download');
+      await widget.getByRole('button', { name: 'Add to calendar' }).click();
+      const download = await downloading;
+      expect(download.suggestedFilename()).toBe(calendarFileName(reservationId));
+      const content = await readFile(await download.path(), 'utf8');
+      await expect(widget.getByRole('alert')).toHaveCount(0);
+
+      const own = await exchangeIdToken(setup.partner.id, signOidcIdToken({ aud: setup.audience, sub: subject }));
+      expect(own.status, JSON.stringify(own.body)).toBe(200);
+      const ownApi = await partnerApi(own.body.access_token ?? '');
+      try {
+        const response = await ownApi.get(partnerCalendarPath(reservationId), {
+          headers: { 'Accept-Language': 'en' },
+        });
+        await assertStatus(response, 200, 'GET partnerski calendar.ics');
+        expect(withoutDtstamp(content)).toEqual(withoutDtstamp(await response.text()));
+      } finally {
+        await ownApi.dispose();
+      }
+    } finally {
+      await tearDownWidgetPartner(setup);
+    }
+  });
+
+  test('BE odbije preuzimanje (409): widget prikazuje da kalendar nije dostupan', async ({ page }) => {
+    const setup = await setUpWidgetPartner();
+    try {
+      // Rezervacija na serveru ostaje na čekanju.
+      await answerCreateAsConfirmed(page, async () => {});
+      await openHostPage(page, {
+        clientId: setup.partner.id,
+        locationId: setup.locationId,
+        idToken: signOidcIdToken({ aud: setup.audience }),
+      });
+      const widget = widgetIframe(page);
+      await selectServiceAndResource(widget);
+      await selectSlot(widget, setup.bookable);
+      await widget.getByRole('button', { name: 'Confirm reservation' }).click();
+      await widget.getByRole('button', { name: 'Add to calendar' }).click();
+
+      await expect(widget.getByRole('alert')).toHaveText(
+        'The calendar is not available for the current reservation status.',
+      );
     } finally {
       await tearDownWidgetPartner(setup);
     }
