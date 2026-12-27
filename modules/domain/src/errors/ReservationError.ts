@@ -22,6 +22,24 @@ export class ReservationSlotTakenError extends DomainError {
   }
 }
 
+export enum ReservationCalendarErrorCode {
+  /** BE `ErrorResponse.code` for a 404: no such reservation, or it is not the caller's. */
+  RESERVATION_NOT_FOUND = 'error.reservation.not_found',
+  /** BE `ErrorResponse.code` for a 409 when the current status has no calendar file. */
+  CALENDAR_NOT_AVAILABLE = 'error.reservation.calendar_not_available',
+}
+
+/**
+ * The reservation has no `.ics` file in its current status: only a CONFIRMED reservation,
+ * or one CANCELLED after being confirmed, has it. `message` is the localized text from the backend.
+ */
+export class ReservationCalendarNotAvailableError extends DomainError {
+  constructor(message: string = ReservationCalendarErrorCode.CALENDAR_NOT_AVAILABLE) {
+    super(message, ReservationCalendarErrorCode.CALENDAR_NOT_AVAILABLE);
+    this.name = 'ReservationCalendarNotAvailableError';
+  }
+}
+
 export enum BusinessErrorCode {
   /**
    * BE message key for a 403 when the caller is neither an OWNER of the business nor

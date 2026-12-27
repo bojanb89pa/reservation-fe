@@ -221,6 +221,8 @@ export { FileUploadError, FileUploadErrorCode } from './errors/FileUploadError';
 export {
   ReservationSlotTakenError,
   ReservationErrorCode,
+  ReservationCalendarNotAvailableError,
+  ReservationCalendarErrorCode,
   BusinessErrorCode,
   BusinessOwnerRequiredError,
   ReservationCancellationErrorCode,
@@ -334,6 +336,7 @@ export type { GetReservationUseCase } from './use-cases/reservation/GetReservati
 export type { ApproveReservationUseCase } from './use-cases/reservation/ApproveReservationUseCase';
 export type { RejectReservationUseCase } from './use-cases/reservation/RejectReservationUseCase';
 export type { CancelReservationUseCase } from './use-cases/reservation/CancelReservationUseCase';
+export type { DownloadReservationCalendarUseCase } from './use-cases/reservation/DownloadReservationCalendarUseCase';
 export type { CreateResourceUseCase } from './use-cases/resource/CreateResourceUseCase';
 export type { UpdateResourceUseCase } from './use-cases/resource/UpdateResourceUseCase';
 export type { GetAllResourcesUseCase } from './use-cases/resource/GetAllResourcesUseCase';
@@ -370,6 +373,7 @@ export type { GetWidgetConfigUseCase } from './use-cases/widget/GetWidgetConfigU
 export type { ExchangeIdentityTokenUseCase } from './use-cases/widget/ExchangeIdentityTokenUseCase';
 export type { CreateClientApplicationReservationUseCase } from './use-cases/widget/CreateClientApplicationReservationUseCase';
 export type { CancelClientApplicationReservationUseCase } from './use-cases/widget/CancelClientApplicationReservationUseCase';
+export type { DownloadPartnerReservationCalendarUseCase } from './use-cases/widget/DownloadPartnerReservationCalendarUseCase';
 
 // MCP client consents (connected AI applications)
 export type { McpClientConsent } from './entities/McpClientConsent';

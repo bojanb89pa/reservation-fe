@@ -1,4 +1,4 @@
-import type { ClientApplicationWidgetConfig } from '../entities/ClientApplicationWidget';
+import type { ClientApplicationWidgetConfig, WidgetLocale } from '../entities/ClientApplicationWidget';
 import type {
   ClientApplicationReservation,
   CreateClientApplicationReservationCommand,
@@ -25,4 +25,15 @@ export interface ClientApplicationWidgetRepository {
     partnerAccessToken: string,
     reservationId: string,
   ): Promise<ClientApplicationReservation>;
+  /**
+   * The `.ics` file of the partner user's own reservation; needs scope `reservation:read:own`.
+   * `locale` is the widget language, used for the text inside the file and for error messages.
+   * Rejects with `NotFoundError` (404; also for someone else's reservation) and
+   * `ReservationCalendarNotAvailableError` (409); 403 without the scope.
+   */
+  downloadPartnerReservationCalendar(
+    partnerAccessToken: string,
+    reservationId: string,
+    locale: WidgetLocale,
+  ): Promise<Blob>;
 }
