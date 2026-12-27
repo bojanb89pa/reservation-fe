@@ -62,6 +62,7 @@ function WidgetContent() {
       <WidgetBooking
         clientApplicationId={config.clientApplicationId}
         location={availability.location}
+        locale={params.locale}
         identityToken={identityToken}
         requestIdentity={requestIdentity}
         getIdentityTokenType={getIdentityTokenType}

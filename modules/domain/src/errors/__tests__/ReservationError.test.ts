@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ReservationErrorCode, ReservationSlotTakenError } from '../../index';
+import {
+  DomainError,
+  ReservationCalendarErrorCode,
+  ReservationCalendarNotAvailableError,
+  ReservationErrorCode,
+  ReservationSlotTakenError,
+} from '../../index';
 
 describe('ReservationErrorCode', () => {
   it('mirrors the BE code for a reservation start in the past', () => {
@@ -10,5 +16,21 @@ describe('ReservationErrorCode', () => {
     const error = new ReservationSlotTakenError('Taken');
     expect(error.code).toBe(ReservationErrorCode.RESERVATION_SLOT_TAKEN);
     expect(error.message).toBe('Taken');
+  });
+});
+
+describe('ReservationCalendarErrorCode', () => {
+  it('mirrors the BE codes of the calendar routes', () => {
+    expect(ReservationCalendarErrorCode.RESERVATION_NOT_FOUND).toBe('error.reservation.not_found');
+    expect(ReservationCalendarErrorCode.CALENDAR_NOT_AVAILABLE).toBe(
+      'error.reservation.calendar_not_available',
+    );
+  });
+
+  it('keeps the code and the BE message on ReservationCalendarNotAvailableError', () => {
+    const error = new ReservationCalendarNotAvailableError('Nema kalendara');
+    expect(error).toBeInstanceOf(DomainError);
+    expect(error.code).toBe(ReservationCalendarErrorCode.CALENDAR_NOT_AVAILABLE);
+    expect(error.message).toBe('Nema kalendara');
   });
 });

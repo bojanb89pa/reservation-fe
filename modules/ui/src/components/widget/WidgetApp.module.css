@@ -31,6 +31,11 @@
   font-family: var(--font-mono);
 }
 
+.createdError {
+  margin: var(--space-2, 8px) 0 0;
+  color: var(--color-danger);
+}
+
 .error {
   margin-bottom: var(--space-3, 12px);
 }

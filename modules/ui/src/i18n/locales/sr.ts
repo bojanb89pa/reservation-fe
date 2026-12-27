@@ -783,6 +783,13 @@ const sr: Translation = {
     actionError: 'Akcija nije uspela. Pokušaj ponovo.',
     errorDeadlinePassed: 'Rezervaciju više nije moguće otkazati: rok za otkazivanje je prošao.',
   },
+  calendar: {
+    add: 'Dodaj u kalendar',
+    adding: 'Preuzimanje…',
+    errorNotAvailable: 'Kalendar nije dostupan za trenutni status rezervacije.',
+    errorGeneric: 'Preuzimanje kalendara nije uspelo. Pokušaj ponovo.',
+    errorSignInRequired: 'Prijavi se na sajtu partnera da bi preuzeo/la kalendar.',
+  },
   reservationStatus: {
     PENDING_APPROVAL: 'Čeka odobrenje',
     CONFIRMED: 'Potvrđeno',

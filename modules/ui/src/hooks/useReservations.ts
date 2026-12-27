@@ -7,7 +7,9 @@ import {
   approveReservationUseCase,
   rejectReservationUseCase,
   cancelReservationUseCase,
+  downloadReservationCalendarUseCase,
 } from '../app/container';
+import { saveReservationCalendar } from './reservationCalendarFile';
 
 export function useGetAllReservations() {
   return useQuery({
@@ -42,6 +44,15 @@ export function useRejectReservation() {
   return useMutation({
     mutationFn: ({ resourceId, id }: { resourceId: string; id: string }) =>
       rejectReservationUseCase.execute(resourceId, id),
+  });
+}
+
+export function useDownloadReservationCalendar() {
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const calendar = await downloadReservationCalendarUseCase.execute(id);
+      saveReservationCalendar(calendar, id);
+    },
   });
 }
 

@@ -19,6 +19,8 @@ import {
   TokenExchangeError,
   ContactMessageErrorCode,
   ContactMessageRateLimitError,
+  ReservationCalendarErrorCode,
+  ReservationCalendarNotAvailableError,
 } from '@fe/domain';
 
 export interface ApiErrorBody {
@@ -102,7 +104,9 @@ const ADMIN_CONTACT_REPLIES_PATH = /\/admin\/contact-messages\/([^/]+)\/replies\
 const RESOURCE_CREATE_PATH = /\/businesses\/[^/]+\/resources\/?$/;
 /** `PUT /resources/{id}` — updating a resource. */
 const RESOURCE_UPDATE_PATH = /\/resources\/[^/]+\/?$/;
-const TOKEN_EXCHANGE_GRANT = 'urn:ietf:params:oauth:grant-type:token-exchange';
+/** `GET /reservations/{id}/calendar.ics`, also under `/client-applications` — the `.ics` download. */
+const RESERVATION_CALENDAR_PATH = /\/reservations\/([^/]+)\/calendar\.ics\/?$/;
+const TOKEN_EXCHANGE_GRANT ='urn:ietf:params:oauth:grant-type:token-exchange';
 
 // WARNING: 401 on admin-user routes stays a generic ApiError (not UnauthorizedError) because authInterceptors.ts's refresh-retry only fires for `instanceof ApiError` — verify before merging
 type AdminUserDomainError = NotFoundError | ConflictError | ValidationError | UnauthorizedError;
@@ -299,6 +303,56 @@ function toWidgetError(
   return null;
 }
 
+/** A missing `code` (unreadable body) falls back to the status alone. */
+function toReservationCalendarError(
+  config: InternalAxiosRequestConfig | undefined,
+  status: number,
+  body: ApiErrorBody | undefined,
+): NotFoundError | ReservationCalendarNotAvailableError | null {
+  const path = (config?.url ?? '').split('?')[0];
+  const method = (config?.method ?? '').toUpperCase();
+  const reservationId = RESERVATION_CALENDAR_PATH.exec(path)?.[1];
+  if (!reservationId || method !== 'GET') return null;
+  if (
+    status === 404 &&
+    (!body?.code || body.code === ReservationCalendarErrorCode.RESERVATION_NOT_FOUND)
+  ) {
+    return new NotFoundError('Reservation', reservationId);
+  }
+  if (
+    status === 409 &&
+    (!body?.code || body.code === ReservationCalendarErrorCode.CALENDAR_NOT_AVAILABLE)
+  ) {
+    return new ReservationCalendarNotAvailableError(body?.message);
+  }
+  return null;
+}
+
+function readBlobAsText(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+}
+
+/**
+ * With `responseType: 'blob'` the JSON error body arrives as a `Blob`. Replaces it in place with
+ * the parsed object so `normalizeAxiosError` can read it; an unreadable or non-JSON body is left
+ * as it is, and the mapping then relies on the status. Response interceptors await this first.
+ */
+export async function readBlobErrorBody(error: AxiosError<ApiErrorBody>): Promise<void> {
+  const response = error.response;
+  const data: unknown = response?.data;
+  if (!response || !(data instanceof Blob)) return;
+  try {
+    response.data = JSON.parse(await readBlobAsText(data)) as ApiErrorBody;
+  } catch {
+    // Not JSON: keep the original body.
+  }
+}
+
 function toContactMessageError(
   config: InternalAxiosRequestConfig | undefined,
   status: number,
@@ -342,6 +396,7 @@ export function normalizeAxiosError(
   | ClientApplicationDomainError
   | ContactMessageDomainError
   | TokenExchangeError
+  | ReservationCalendarNotAvailableError
   | DomainError {
   const status = error.response?.status ?? 0;
   const body = error.response?.data;
@@ -386,6 +441,9 @@ export function normalizeAxiosError(
   // Must run before the generic reservation-cancel mapping, whose path regex also matches the widget cancel route.
   const widgetError = toWidgetError(error.config, status, message, body);
   if (widgetError) return widgetError;
+
+  const calendarError = toReservationCalendarError(error.config, status, body);
+  if (calendarError) return calendarError;
 
   if (isCancellationDeadlineRequest(error.config)) {
     const cancellationDeadlineError = toCancellationDeadlineError(status, message, body);

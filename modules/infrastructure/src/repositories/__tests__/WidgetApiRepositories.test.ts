@@ -61,6 +61,22 @@ describe('ClientApplicationWidgetApiRepository', () => {
     );
   });
 
+  it('downloadPartnerReservationCalendar gets a blob with the partner token and locale', async () => {
+    const blob = new Blob(['BEGIN:VCALENDAR'], { type: 'text/calendar' });
+    const client = { get: vi.fn().mockResolvedValue({ data: blob }) };
+    const repo = new ClientApplicationWidgetApiRepository(client as unknown as AxiosInstance);
+    await expect(
+      repo.downloadPartnerReservationCalendar('partner-tok', 'res-1', 'en'),
+    ).resolves.toBe(blob);
+    expect(client.get).toHaveBeenCalledWith(
+      '/client-applications/reservations/res-1/calendar.ics',
+      {
+        responseType: 'blob',
+        headers: { Authorization: 'Bearer partner-tok', 'Accept-Language': 'en' },
+      },
+    );
+  });
+
   it('maps cancel errors: 404, 422 with code, 403 and 401', () => {
     const url = '/client-applications/reservations/res-1/cancel';
     expect(normalizeAxiosError(httpError('post', url, 404))).toBeInstanceOf(NotFoundError);

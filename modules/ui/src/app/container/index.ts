@@ -60,6 +60,8 @@ import {
   ApproveReservationUseCaseImpl,
   RejectReservationUseCaseImpl,
   CancelReservationUseCaseImpl,
+  DownloadReservationCalendarUseCaseImpl,
+  DownloadPartnerReservationCalendarUseCaseImpl,
   GetAvailabilityRulesUseCaseImpl,
   CreateAvailabilityRuleUseCaseImpl,
   DeleteAvailabilityRuleUseCaseImpl,
@@ -248,6 +250,9 @@ export const getReservationUseCase = new GetReservationUseCaseImpl(reservationRe
 export const approveReservationUseCase = new ApproveReservationUseCaseImpl(reservationRepository);
 export const rejectReservationUseCase = new RejectReservationUseCaseImpl(reservationRepository);
 export const cancelReservationUseCase = new CancelReservationUseCaseImpl(reservationRepository);
+export const downloadReservationCalendarUseCase = new DownloadReservationCalendarUseCaseImpl(
+  reservationRepository,
+);
 
 export const getAvailabilityRulesUseCase = new GetAvailabilityRulesUseCaseImpl(
   availabilityRuleRepository,
@@ -438,3 +443,5 @@ export const exchangeIdentityTokenUseCase = new ExchangeIdentityTokenUseCaseImpl
 );
 export const createClientApplicationReservationUseCase =
   new CreateClientApplicationReservationUseCaseImpl(clientApplicationWidgetRepository);
+export const downloadPartnerReservationCalendarUseCase =
+  new DownloadPartnerReservationCalendarUseCaseImpl(clientApplicationWidgetRepository);
