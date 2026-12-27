@@ -10,8 +10,11 @@ import {
   UnauthorizedError,
   UnprocessableEntityError,
   UserErrorCode,
+  NotFoundError,
+  ReservationCalendarErrorCode,
+  ReservationCalendarNotAvailableError,
 } from '@fe/domain';
-import { ApiError, normalizeAxiosError, type ApiErrorBody } from '../apiError';
+import { ApiError, normalizeAxiosError, readBlobErrorBody, type ApiErrorBody } from '../apiError';
 
 function make(
   method: string,
@@ -188,6 +191,50 @@ describe('normalizeAxiosError owner_required on business mutations', () => {
       expect(result).toBeInstanceOf(ApiError);
       expect((result as ApiError).status).toBe(403);
     }
+  });
+});
+
+describe('normalizeAxiosError reservation calendar with a Blob body', () => {
+  async function normalizeBlob(url: string, status: number, text: string) {
+    const error = make('get', url, status, new Blob([text]) as unknown as ApiErrorBody);
+    await readBlobErrorBody(error);
+    return normalizeAxiosError(error);
+  }
+
+  describe.each([
+    '/reservations/x1/calendar.ics',
+    '/client-applications/reservations/x1/calendar.ics',
+  ])('GET %s', (url) => {
+    it('maps 404 not_found to NotFoundError', async () => {
+      const body = { message: 'x', code: ReservationCalendarErrorCode.RESERVATION_NOT_FOUND };
+      const result = await normalizeBlob(url, 404, JSON.stringify(body));
+      expect(result).toBeInstanceOf(NotFoundError);
+      expect(result.message).toContain('x1');
+    });
+
+    it('maps 409 calendar_not_available keeping the BE message', async () => {
+      const body = {
+        message: 'Kalendar nije dostupan',
+        code: ReservationCalendarErrorCode.CALENDAR_NOT_AVAILABLE,
+      };
+      const result = await normalizeBlob(url, 409, JSON.stringify(body));
+      expect(result).toBeInstanceOf(ReservationCalendarNotAvailableError);
+      expect(result.message).toBe('Kalendar nije dostupan');
+    });
+
+    it('falls back to the status when the body is not JSON', async () => {
+      expect(await normalizeBlob(url, 404, '<html>')).toBeInstanceOf(NotFoundError);
+      const conflict = await normalizeBlob(url, 409, '<html>');
+      expect(conflict).toBeInstanceOf(ReservationCalendarNotAvailableError);
+      expect(conflict.message).toBe(ReservationCalendarErrorCode.CALENDAR_NOT_AVAILABLE);
+    });
+
+    it.each([401, 403])('keeps %i as ApiError', async (status) => {
+      const result = await normalizeBlob(url, status, '{"message":"no","code":null}');
+      expect(result).toBeInstanceOf(ApiError);
+      expect((result as ApiError).status).toBe(status);
+      expect(result.message).toBe('no');
+    });
   });
 });
 
