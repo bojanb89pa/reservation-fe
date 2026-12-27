@@ -583,10 +583,12 @@ test.describe('epic:156 widget: „Add to calendar“ na potvrdi', () => {
         await approveReservation(setup.ownerApi, setup.bookable.resourceId, id);
       });
       const subject = uniqueSubject();
+      // Isti mejl u oba tokena: BE pamti mejl iz poslednje zamene i upisuje ga u ATTENDEE.
+      const email = `ics-${subject}@partner.e2e.reserva.test`;
       await openHostPage(page, {
         clientId: setup.partner.id,
         locationId: setup.locationId,
-        idToken: signOidcIdToken({ aud: setup.audience, sub: subject }),
+        idToken: signOidcIdToken({ aud: setup.audience, sub: subject, email }),
       });
       const widget = widgetIframe(page);
       await selectServiceAndResource(widget);
@@ -599,9 +601,14 @@ test.describe('epic:156 widget: „Add to calendar“ na potvrdi', () => {
       const download = await downloading;
       expect(download.suggestedFilename()).toBe(calendarFileName(reservationId));
       const content = await readFile(await download.path(), 'utf8');
+      // Duge linije su po RFC 5545 prelomljene.
+      expect(content.replace(/\r\n /g, '')).toContain(`mailto:${email}`);
       await expect(widget.getByRole('alert')).toHaveCount(0);
 
-      const own = await exchangeIdToken(setup.partner.id, signOidcIdToken({ aud: setup.audience, sub: subject }));
+      const own = await exchangeIdToken(
+        setup.partner.id,
+        signOidcIdToken({ aud: setup.audience, sub: subject, email }),
+      );
       expect(own.status, JSON.stringify(own.body)).toBe(200);
       const ownApi = await partnerApi(own.body.access_token ?? '');
       try {
