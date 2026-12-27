@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
+  ReservationCalendarNotAvailableError,
   ReservationErrorCode,
   UnprocessableEntityError,
   WIDGET_PROTOCOL_VERSION,
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   getWidgetConfig: vi.fn(),
   exchange: vi.fn(),
   createReservation: vi.fn(),
+  downloadCalendar: vi.fn(),
   slots: [] as unknown[],
 }));
 
@@ -34,6 +36,7 @@ vi.mock('../../../app/container', () => ({
   getWidgetConfigUseCase: { execute: mocks.getWidgetConfig },
   exchangeIdentityTokenUseCase: { execute: mocks.exchange },
   createClientApplicationReservationUseCase: { execute: mocks.createReservation },
+  downloadPartnerReservationCalendarUseCase: { execute: mocks.downloadCalendar },
   // Plain functions (not vi.fn) so `vi.restoreAllMocks()` cannot reset them.
   getAllResourcesUseCase: {
     execute: () =>
@@ -106,6 +109,9 @@ describe('WidgetApp', () => {
     vi.restoreAllMocks();
     vi.useRealTimers();
     mocks.getWidgetConfig.mockReset();
+    mocks.exchange.mockReset();
+    mocks.createReservation.mockReset();
+    mocks.downloadCalendar.mockReset();
   });
 
   it('tells the loader the partner is disabled and shows no booking UI', async () => {
@@ -274,5 +280,96 @@ describe('WidgetApp', () => {
 
     expect(await screen.findByRole('button', { name: 'Confirm reservation' })).toBeInTheDocument();
     expect(screen.queryByTestId('booking-confirm-notice')).toBeNull();
+  });
+
+  async function book(status: 'CONFIRMED' | 'PENDING_APPROVAL', expiresIn = 600) {
+    mocks.getWidgetConfig.mockResolvedValue(config());
+    mocks.exchange.mockResolvedValue({ accessToken: 'partner-token', expiresIn });
+    mocks.createReservation.mockResolvedValue({
+      id: 'r-1',
+      status,
+      startTime: `${TODAY_ISO}T23:00:00`,
+      endTime: `${TODAY_ISO}T23:59:00`,
+    });
+    const { loader } = connectLoader();
+    loader.token = 'id-token';
+    render(<WidgetApp />);
+
+    await pickSlot();
+    act(() => identity('id-token'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm reservation' }));
+    await screen.findByTestId('widget-reservation-created');
+    return loader;
+  }
+
+  /** jsdom has no object URLs and cannot navigate on an anchor click. */
+  function spyOnDownload() {
+    const saved: string[] = [];
+    URL.createObjectURL = vi.fn(() => 'blob:calendar');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    return saved;
+  }
+
+  it('downloads the calendar of a confirmed reservation with the partner token', async () => {
+    mocks.downloadCalendar.mockResolvedValue(new Blob(['ics']));
+    await book('CONFIRMED');
+    const saved = spyOnDownload();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add to calendar' }));
+
+    await waitFor(() => expect(saved).toEqual(['reservation-r-1.ics']));
+    expect(mocks.downloadCalendar).toHaveBeenCalledWith('partner-token', 'r-1', 'en');
+    expect(mocks.exchange).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no calendar while the reservation waits for approval', async () => {
+    await book('PENDING_APPROVAL');
+
+    expect(screen.queryByRole('button', { name: 'Add to calendar' })).toBeNull();
+  });
+
+  it('exchanges an expired partner token again before downloading', async () => {
+    mocks.downloadCalendar.mockResolvedValue(new Blob(['ics']));
+    // Shorter than the expiry margin: the cached token is already considered expired.
+    await book('CONFIRMED', 10);
+    spyOnDownload();
+    mocks.exchange.mockResolvedValue({ accessToken: 'fresh-token', expiresIn: 600 });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add to calendar' }));
+
+    await waitFor(() =>
+      expect(mocks.downloadCalendar).toHaveBeenCalledWith('fresh-token', 'r-1', 'en'),
+    );
+    expect(mocks.exchange).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the confirmation visible when the calendar is not available', async () => {
+    mocks.downloadCalendar.mockRejectedValue(new ReservationCalendarNotAvailableError('409'));
+    await book('CONFIRMED');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add to calendar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The calendar is not available for the current reservation status.',
+    );
+    expect(screen.getByTestId('widget-reservation-created')).toBeInTheDocument();
+  });
+
+  it('asks a signed-out user to sign in before downloading', async () => {
+    const loader = await book('CONFIRMED', 10);
+    loader.token = null;
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add to calendar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Sign in on the partner website to download the calendar.',
+    );
+    expect(screen.getByTestId('widget-reservation-created')).toBeInTheDocument();
+    expect(mocks.downloadCalendar).not.toHaveBeenCalled();
   });
 });

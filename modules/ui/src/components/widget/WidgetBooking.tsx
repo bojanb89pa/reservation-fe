@@ -15,6 +15,7 @@ import type {
   IdentityTokenType,
   Resource,
   ReservationCreatedPayload,
+  WidgetLocale,
   WidgetToHostMessage,
   WidgetUnavailableReason,
 } from '@fe/domain';
@@ -24,12 +25,19 @@ import type { BookingSelection } from '../booking/BookingWidget';
 import { useResources } from '../../hooks/useResources';
 import { useBusinessServices } from '../../hooks/useBusinessServices';
 import { useInvalidateResourceSlots } from '../../hooks/useResourceSlots';
-import { useWidgetReservation, WidgetSignInRequiredError } from '../../hooks/useWidgetReservation';
+import {
+  useWidgetCalendarDownload,
+  useWidgetPartnerToken,
+  useWidgetReservation,
+  WidgetSignInRequiredError,
+} from '../../hooks/useWidgetReservation';
+import { calendarErrorKey } from '../../hooks/reservationCalendarFile';
 import styles from './WidgetApp.module.css';
 
 interface Props {
   clientApplicationId: string;
   location: ClientApplicationWidgetLocation;
+  locale: WidgetLocale;
   identityToken: string | null | undefined;
   requestIdentity: () => Promise<string | null>;
   getIdentityTokenType?: () => IdentityTokenType | undefined;
@@ -58,6 +66,7 @@ function errorKeyFor(error: unknown): string {
 export function WidgetBooking({
   clientApplicationId,
   location,
+  locale,
   identityToken,
   requestIdentity,
   getIdentityTokenType,
@@ -69,12 +78,18 @@ export function WidgetBooking({
   const { data: resourcesPage, isLoading: resourcesLoading } = useResources(location.businessId);
   const { data: services, isLoading: servicesLoading } = useBusinessServices(location.businessId);
   const invalidateSlots = useInvalidateResourceSlots();
-  const { mutateAsync: createReservation, isPending } = useWidgetReservation({
+  const getPartnerToken = useWidgetPartnerToken({
     clientApplicationId,
     requestIdentity,
     identityToken,
     getIdentityTokenType,
   });
+  const { mutateAsync: createReservation, isPending } = useWidgetReservation(getPartnerToken);
+  const {
+    mutate: downloadCalendar,
+    isPending: downloading,
+    error: downloadError,
+  } = useWidgetCalendarDownload(getPartnerToken, locale);
 
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -151,6 +166,25 @@ export function WidgetBooking({
           {created.startTime.replace('T', ' ').slice(0, 16)} –{' '}
           {created.endTime.replace('T', ' ').slice(0, 16)}
         </p>
+        {created.status === 'CONFIRMED' && (
+          <button
+            type="button"
+            className={styles.cancel}
+            onClick={() => downloadCalendar(created.id)}
+            disabled={downloading}
+          >
+            {downloading ? t('calendar.adding') : t('calendar.add')}
+          </button>
+        )}
+        {downloadError && (
+          <p className={styles.createdError} role="alert">
+            {t(
+              downloadError instanceof WidgetSignInRequiredError
+                ? 'calendar.errorSignInRequired'
+                : calendarErrorKey(downloadError),
+            )}
+          </p>
+        )}
       </section>
     );
   }
