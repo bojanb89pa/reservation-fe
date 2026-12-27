@@ -296,8 +296,8 @@ export async function partnerApi(accessToken: string): Promise<PartnerApi> {
 
 export class PartnerApi {
   constructor(private readonly http: Awaited<ReturnType<typeof request.newContext>>) {}
-  get(path: string) {
-    return this.http.get(path.replace(/^\//, ''));
+  get(path: string, options?: { headers?: Record<string, string> }) {
+    return this.http.get(path.replace(/^\//, ''), options);
   }
   post(path: string, data?: unknown) {
     return this.http.post(path.replace(/^\//, ''), data === undefined ? undefined : { data });

@@ -1,6 +1,6 @@
 import { expect, type FrameLocator, type Page } from '@playwright/test';
 import { env } from '../env';
-import { ApiClient, adminCredentials, createActivatedUser } from './api';
+import { ApiClient, adminCredentials, createActivatedUser, type Credentials } from './api';
 import {
   approveConsent,
   createBookableLocation,
@@ -196,6 +196,8 @@ export async function selectSlot(frame: FrameLocator, bookable: BookableLocation
 
 export interface WidgetPartnerSetup {
   adminApi: ApiClient;
+  /** Nalog vlasnika (isti kao `ownerApi`). */
+  owner: Credentials;
   ownerApi: ApiClient;
   partner: ClientApplicationDto;
   audience: string;
@@ -235,7 +237,7 @@ export async function setUpWidgetPartner(options: WidgetPartnerOptions = {}): Pr
     options.approveConsent === false || options.inScope === false
       ? null
       : (await approveConsent(ownerApi, partner.id)).id;
-  return { adminApi, ownerApi, partner, audience, bookable, locationId: bookable.location.id, consentId };
+  return { adminApi, owner, ownerApi, partner, audience, bookable, locationId: bookable.location.id, consentId };
 }
 
 export async function tearDownWidgetPartner(setup: WidgetPartnerSetup): Promise<void> {
